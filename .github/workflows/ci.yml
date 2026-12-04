@@ -72,7 +72,8 @@ jobs:
           php artisan db:seed --force
 
       - name: Geo mode in the database
-        run: psql -h 127.0.0.1 -U postgres -d dalil_test -Atc "select 'postgis extensions installed: ' || count(*) from pg_extension where extname = 'postgis'"
+        run: |
+          psql -h 127.0.0.1 -U postgres -d dalil_test -Atc "select count(*) as postgis_extensions from pg_extension where extname = 'postgis'"
 
       - name: Tests
         run: php artisan test
