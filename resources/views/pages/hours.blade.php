@@ -14,7 +14,7 @@
     <p class="meta" id="msg" role="alert"></p>
 </div>
 @endsection
-@push('head')<style>.dayrow{display:grid;grid-template-columns:70px 1fr;gap:8px;align-items:start;padding:8px 0;border-bottom:1px solid var(--line)}.slots{display:flex;flex-direction:column;gap:6px}.slot{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.slot input[type=time],.excrow input{width:auto}.excrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}</style>@endpush
+@push('head')<style>.dayrow{display:grid;grid-template-columns:70px 1fr;gap:8px;align-items:start;padding:8px 0;border-bottom:1px solid var(--line)}.slots{display:flex;flex-direction:column;gap:6px}.slot{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.slot input[type=time],.excrow input{width:auto}.excrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}.excrow .d.bad{border-color:#b91c1c;background:#fef2f2}</style>@endpush
 @push('scripts')
 <script src="/js/api.js"></script>
 <script src="/js/hours.js"></script>

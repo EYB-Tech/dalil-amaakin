@@ -8,7 +8,10 @@
     return `<div class="dayrow" data-day="${d}"><strong>${n}</strong><div class="slots">${slots.map(slotHtml).join('')}<div><button type="button" class="btn ghost small add">أضف فترة</button><span class="meta closed-note"></span></div></div></div>`;
   }
   function note(row) { const n = row.querySelectorAll('.slot').length; row.querySelector('.closed-note').textContent = n ? '' : ' مقفول'; row.querySelector('.add').disabled = n >= 2; }
-  const excHtml = (x) => `<div class="excrow"><input type="date" class="d" value="${e(x.date)}"><label style="margin:0"><input type="checkbox" class="cl" ${x.closed ? 'checked' : ''} style="width:auto"> مقفول</label><input type="time" class="o" value="${e(x.open || '')}"><input type="time" class="c" value="${e(x.close || '')}"><input class="n" placeholder="ملاحظة" maxlength="100" value="${e(x.note || '')}"><button type="button" class="btn ghost small rmx">شيل</button></div>`;
+  // Dates are typed Arabic-style day/month/year; stored and sent as Y-m-d.
+  const fmtDate = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : (d || ''); };
+  const parseDate = (v) => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec((v || '').trim()); if (!m) return null; const dt = new Date(Date.UTC(+m[3], +m[2] - 1, +m[1])); return dt.getUTCFullYear() === +m[3] && dt.getUTCMonth() === +m[2] - 1 && dt.getUTCDate() === +m[1] ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : null; };
+  const excHtml = (x) => `<div class="excrow"><input class="d" inputmode="numeric" placeholder="يوم/شهر/سنة" maxlength="10" value="${e(fmtDate(x.date))}"><label style="margin:0"><input type="checkbox" class="cl" ${x.closed ? 'checked' : ''} style="width:auto"> مقفول</label><input type="time" class="o" value="${e(x.open || '')}"><input type="time" class="c" value="${e(x.close || '')}"><input class="n" placeholder="ملاحظة" maxlength="100" value="${e(x.note || '')}"><button type="button" class="btn ghost small rmx">شيل</button></div>`;
 
   function render(h) {
     $('days').innerHTML = DAYS.map(([d, n]) => day(d, n, (h.weekly[d] || []))).join('');
@@ -30,12 +33,18 @@
       const s = [...r.querySelectorAll('.slot')].map((x) => ({ open: x.querySelector('.o').value, close: x.querySelector('.c').value }));
       if (s.length) weekly[r.dataset.day] = s;
     });
-    const exceptions = [...document.querySelectorAll('.excrow')].map((x) => ({ date: x.querySelector('.d').value, closed: x.querySelector('.cl').checked, open: x.querySelector('.o').value || null, close: x.querySelector('.c').value || null, note: x.querySelector('.n').value || null }));
+    let badDate = false;
+    const exceptions = [...document.querySelectorAll('.excrow')].map((x) => {
+      const d = parseDate(x.querySelector('.d').value);
+      if (!d) { badDate = true; x.querySelector('.d').classList.add('bad'); } else x.querySelector('.d').classList.remove('bad');
+      return { date: d || '', closed: x.querySelector('.cl').checked, open: x.querySelector('.o').value || null, close: x.querySelector('.c').value || null, note: x.querySelector('.n').value || null };
+    });
+    if (badDate) { $('msg').textContent = 'اكتب تاريخ كل يوم خاص يوم/شهر/سنة (زي 25/12/2026).'; return; }
     $('save').disabled = true; $('msg').textContent = '';
     try { const d = await api.call('PUT', `/places/${id}/hours`, { weekly, exceptions }); render(d); $('msg').textContent = d.status ? (d.status.open ? 'اتحفظ. المكان مفتوح دلوقتي.' : 'اتحفظ. المكان مقفول دلوقتي.') : 'اتحفظ. مفيش مواعيد، فمش هتظهر حالة للمكان.'; }
     catch (x) {
       const m = x.data && x.data.errors ? Object.values(x.data.errors).flat().join(' ') : '';
-      $('msg').textContent = x.status === 403 ? 'المكان ده مش مسجّل باسمك.' : /overlap/i.test(m) ? 'في فترتين متداخلين. راجع المواعيد (الفترة اللي بعد نص الليل بتدخل في اليوم اللي بعده).' : /more than two/i.test(m) ? 'أقصى حاجة فترتين في اليوم.' : /same time/i.test(m) ? 'وقت الفتح والقفل مينفعش يبقوا نفس الوقت.' : 'راجع الخانات. كل فترة ليها وقت فتح وقفل، وكل يوم خاص ليه تاريخ.';
+      $('msg').textContent = x.status === 403 ? 'المكان ده مش مسجّل باسمك.' : /overlap/i.test(m) ? 'في فترتين متداخلتين. راجع المواعيد (الفترة اللي بعد نص الليل بتدخل في اليوم اللي بعده).' : /more than two/i.test(m) ? 'أقصى حاجة فترتين في اليوم.' : /same time/i.test(m) ? 'وقت الفتح والقفل مينفعش يبقوا نفس الوقت.' : 'راجع الخانات. كل فترة ليها وقت فتح وقفل، وكل يوم خاص ليه تاريخ.';
     } finally { $('save').disabled = false; }
   };
 
