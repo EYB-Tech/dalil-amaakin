@@ -3,6 +3,7 @@
   const $ = (i) => document.getElementById(i), e = api.esc;
   const place = document.currentScript.dataset.place;
   const msg = $('review-msg');
+  const STATUS = { pending: 'في المراجعة', published: 'منشور', rejected: 'مرفوض', removed: 'محذوف' };
   $('rv-send').onclick = async () => {
     msg.textContent = '';
     try {
@@ -20,4 +21,13 @@
     try { await api.call('POST', `/reviews/${b.dataset.id}/report`, { reason }); msg.textContent = 'اتبعت البلاغ، شكرًا.'; }
     catch (x) { msg.textContent = 'مقدرناش نبعت البلاغ.'; }
   });
+  // Logged-in users with a review see their review and its status instead of the form.
+  (async () => {
+    if (!api.token()) { $('review-login').classList.remove('hidden'); return; }
+    let mine = null;
+    try { mine = (await api.call('GET', `/places/${place}/reviews/mine`)).review; } catch (x) { /* fall through to the form */ }
+    if (mine) {
+      $('review-form').outerHTML = `<div class="review"><strong class="stars">${'★'.repeat(mine.rating)}${'☆'.repeat(5 - mine.rating)}</strong> <span class="muted">تقييمك · ${STATUS[mine.status] || e(mine.status)}</span>${mine.body ? `<p>${e(mine.body)}</p>` : ''}${mine.status === 'pending' ? '<p class="meta">هيظهر بعد المراجعة.</p>' : ''}</div>`;
+    } else $('review-form').classList.remove('hidden');
+  })();
 })();

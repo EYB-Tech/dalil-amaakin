@@ -40,6 +40,14 @@ class ReviewController extends Controller
         return response()->json(['id' => $review->id, 'status' => $review->status->value], 201);
     }
 
+    /** The signed-in user's own review of the place, whatever its status. */
+    public function mine(Request $request, Place $place): JsonResponse
+    {
+        $r = Review::with('user')->where('place_id', $place->id)->where('user_id', $request->user()->id)->latest('id')->first();
+
+        return response()->json(['review' => $r ? self::present($r) : null]);
+    }
+
     /** The owner sees every review of the place (any status) so they can reply or report. */
     public function index(Request $request, Place $place, PlaceEditService $edits): JsonResponse
     {

@@ -7,6 +7,7 @@ use App\Enums\PlaceStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Claim;
 use App\Models\Place;
+use App\Models\PlaceEvent;
 use App\Services\AuditLogger;
 use App\Services\Kyc\BadgeService;
 use App\Services\OpeningHours;
@@ -110,7 +111,7 @@ class OwnerPlaceController extends Controller
         abort_unless($acct, 403, 'Only business owners have places.');
 
         return response()->json([
-            'places' => Place::where('claimed_business_account_id', $acct->id)->orderBy('name')->get()->map(fn ($p) => PlaceController::present($p))->all(),
+            'places' => Place::where('claimed_business_account_id', $acct->id)->orderBy('name')->get()->map(fn ($p) => PlaceController::present($p) + ['stats' => PlaceEvent::statsFor($p)])->all(),
             'claims' => Claim::where('business_account_id', $acct->id)->join('places', 'places.id', '=', 'claims.place_id')
                 ->orderByDesc('claims.id')->get(['claims.id', 'claims.status', 'places.name as place_name'])->all(),
         ]);

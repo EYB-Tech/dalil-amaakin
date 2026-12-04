@@ -139,6 +139,19 @@ class ReviewsTest extends TestCase
         $this->assertNotNull(AuditLog::where('action', 'report.decided')->first());
     }
 
+    public function test_mine_returns_only_the_signed_in_users_review(): void
+    {
+        $placeId = $this->insertPlace();
+        $author = User::factory()->create();
+        Review::create(['place_id' => $placeId, 'user_id' => $author->id, 'rating' => 4, 'body' => 'كويس', 'status' => 'pending']);
+
+        $this->getJson("/api/places/$placeId/reviews/mine")->assertUnauthorized();
+        $this->actingAs($author, 'sanctum')->getJson("/api/places/$placeId/reviews/mine")
+            ->assertOk()->assertJsonPath('review.status', 'pending')->assertJsonPath('review.rating', 4);
+        $this->actingAs(User::factory()->create(), 'sanctum')->getJson("/api/places/$placeId/reviews/mine")
+            ->assertOk()->assertJsonPath('review', null);
+    }
+
     public function test_review_rate_limit(): void
     {
         $user = User::factory()->create();

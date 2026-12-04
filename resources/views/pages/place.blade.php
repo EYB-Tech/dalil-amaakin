@@ -12,7 +12,7 @@
 <div class="crumbs"><a href="/">الرئيسية</a> / <a href="/c/{{ $place->category->slug }}">{{ $place->category->name_ar }}</a>@if($place->area) / <a href="/g/{{ $place->governorate->slug }}/{{ $place->area->slug }}">{{ $place->area->name_ar }}</a>@endif</div>
 <div class="panel">
     <h1 style="margin-top:0">{{ $place->name }}@if($place->hasBadge())<x-verified-badge :tier="$place->badgeLevel()" />@endif</h1>
-    @if($place->hasBadge())<p class="muted" style="margin-top:0">{{ $place->badgeLevel() === 'gold' ? 'توثيق ذهبي (معيار أعلى) · ' : '' }}نشاط موثّق الهوية والسجل · اتوثّق في {{ $place->verified_at?->timezone(config('dalil.timezone'))->format('Y/m/d') }}</p>@endif
+    @if($place->hasBadge())<p class="muted" style="margin-top:0">{{ $place->badgeLevel() === 'gold' ? 'توثيق ذهبي (معيار أعلى) · ' : '' }}نشاط موثّق الهوية والسجل · اتوثّق في {{ $place->verified_at?->timezone(config('dalil.timezone'))->format('d/m/Y') }}</p>@endif
     <dl>
         <dt>التصنيف</dt><dd>{{ $place->category->name_ar }}</dd>
         @if($place->area)<dt>المنطقة</dt><dd>{{ $place->area->name_ar }}, {{ $place->governorate->name_ar }}</dd>@endif
@@ -25,7 +25,7 @@
         @php($names = [6 => 'السبت', 7 => 'الأحد', 1 => 'الاتنين', 2 => 'التلات', 3 => 'الأربع', 4 => 'الخميس', 5 => 'الجمعة'])
         <details class="hours"><summary>مواعيد العمل</summary><dl>
             @foreach($names as $d => $n)<dt>{{ $n }}</dt><dd>@if(empty($hours['weekly'][$d]))مقفول@else{{ collect($hours['weekly'][$d])->map(fn ($s) => 'من '.$s['open'].' إلى '.$s['close'])->implode(' ، ') }}@endif</dd>@endforeach
-            @foreach($hours['exceptions'] as $e)<dt>{{ $e['date'] }}</dt><dd>{{ $e['closed'] ? 'مقفول' : 'من '.$e['open'].' إلى '.$e['close'] }}@if($e['note']) · {{ $e['note'] }}@endif</dd>@endforeach
+            @foreach($hours['exceptions'] as $e)<dt>{{ \Carbon\Carbon::parse($e['date'])->format('d/m/Y') }}</dt><dd>{{ $e['closed'] ? 'مقفول' : 'من '.$e['open'].' إلى '.$e['close'] }}@if($e['note']) · {{ $e['note'] }}@endif</dd>@endforeach
         </dl></details>
     @endif
     @unless($pinned)<div class="notice">المكان ده لسه ملوش موقع مثبّت على الخريطة، فمش بيظهر في «الأقرب ليا».</div>@endunless
@@ -44,7 +44,7 @@
                 <option value="5">5 نجوم</option><option value="4">4 نجوم</option><option value="3">3 نجوم</option><option value="2">نجمتين</option><option value="1">نجمة</option>
             </select>
         </div>
-        <textarea id="rv-body" maxlength="1000" placeholder="اكتب رأيك (اختياري)"></textarea>
+        <textarea id="rv-body" maxlength="1000" placeholder="اكتب تقييمك"></textarea>
         <div class="actions"><button class="btn primary small" id="rv-send">ابعت التقييم</button></div>
         <p class="meta">التقييم بيظهر بعد المراجعة. تقييم واحد لكل مستخدم لكل مكان.</p>
     </div>
@@ -53,7 +53,7 @@
     <div id="review-list">
     @forelse($reviews as $r)
         <div class="review">
-            <div><strong class="stars">{{ str_repeat('★', $r->rating) }}{{ str_repeat('☆', 5 - $r->rating) }}</strong> <span class="muted">{{ $r->user?->name ?? 'مستخدم' }} · {{ $r->created_at->toDateString() }}</span></div>
+            <div><strong class="stars">{{ str_repeat('★', $r->rating) }}{{ str_repeat('☆', 5 - $r->rating) }}</strong> <span class="muted">{{ $r->user?->name ?? 'مستخدم' }} · {{ $r->created_at->format('d/m/Y') }}</span></div>
             @if($r->body)<p>{{ $r->body }}</p>@endif
             @if($r->owner_reply)<p class="reply"><strong>رد صاحب المكان:</strong> {{ $r->owner_reply }}</p>@endif
             <button class="btn ghost small rv-report" data-id="{{ $r->id }}">إبلاغ</button>
@@ -75,7 +75,10 @@
 const m=document.getElementById('map');
 if(m&&window.L){const lat=+m.dataset.lat,lng=+m.dataset.lng,map=L.map('map',{scrollWheelZoom:false}).setView([lat,lng],16);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);L.marker([lat,lng]).addTo(map);}
-if(api.token())document.getElementById('review-form').classList.remove('hidden');else document.getElementById('review-login').classList.remove('hidden');
+document.querySelectorAll('.actions a').forEach(a=>{
+ const k=a.href.startsWith('tel:')?'call':a.href.includes('wa.me')?'whatsapp':a.href.includes('directions')?'directions':null;
+ if(k)a.addEventListener('click',()=>{try{navigator.sendBeacon('/api/places/{{ $place->id }}/events',new Blob([JSON.stringify({kind:k})],{type:'application/json'}));}catch(x){}});
+});
 document.getElementById('report').onclick=async()=>{const reason=prompt('إيه المشكلة في المكان ده؟');if(!reason)return;
 const r=await fetch('/api/places/{{ $place->id }}/reports',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({reason})});
 alert(r.ok?'وصلنا البلاغ، شكرًا.':'مقدرناش نبعت البلاغ.');};

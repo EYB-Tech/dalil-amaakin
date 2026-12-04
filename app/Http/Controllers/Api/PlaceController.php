@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\ClaimStatus;
 use App\Enums\ModerationStatus;
+use App\Enums\PlaceEventKind;
 use App\Enums\PlaceSource;
 use App\Enums\PlaceStatus;
 use App\Http\Controllers\Controller;
@@ -12,6 +13,7 @@ use App\Models\Category;
 use App\Models\Claim;
 use App\Models\Governorate;
 use App\Models\Place;
+use App\Models\PlaceEvent;
 use App\Models\Report;
 use App\Models\Review;
 use App\Services\AuditLogger;
@@ -20,6 +22,7 @@ use App\Services\OpeningHours;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class PlaceController extends Controller
 {
@@ -123,6 +126,16 @@ class PlaceController extends Controller
         });
 
         return response()->json(['data' => self::present($place->refresh())], 201);
+    }
+
+    /** Anonymous tap counters: call / whatsapp / directions. At most one count per kind per hour per IP. */
+    public function event(Request $request, Place $place): JsonResponse
+    {
+        abort_unless($place->status === PlaceStatus::Published, 404);
+        $v = $request->validate(['kind' => ['required', Rule::in(['call', 'whatsapp', 'directions'])]]);
+        PlaceEvent::record($place, PlaceEventKind::from($v['kind']), (string) $request->ip());
+
+        return response()->json(['ok' => true], 201);
     }
 
     public function report(Request $request, Place $place): JsonResponse

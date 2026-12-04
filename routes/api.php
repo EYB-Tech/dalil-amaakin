@@ -16,6 +16,7 @@ Route::get('places/nearby', [PlaceController::class, 'nearby'])->middleware('thr
 Route::get('places', [PlaceController::class, 'index']);
 Route::get('places/{place}', [PlaceController::class, 'show'])->whereNumber('place');
 Route::post('places/{place}/reports', [PlaceController::class, 'report'])->whereNumber('place')->middleware('throttle:reports');
+Route::post('places/{place}/events', [PlaceController::class, 'event'])->whereNumber('place')->middleware('throttle:events');
 Route::post('reviews/{review}/report', [ReviewController::class, 'report'])->whereNumber('review')->middleware('throttle:reports');
 
 Route::prefix('auth')->group(function () {
@@ -35,6 +36,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('places/{place}/location', [OwnerPlaceController::class, 'pin'])->whereNumber('place');
     Route::post('places/{place}/reviews', [ReviewController::class, 'store'])->whereNumber('place')->middleware('throttle:reviews');
     Route::get('places/{place}/reviews', [ReviewController::class, 'index'])->whereNumber('place');
+    Route::get('places/{place}/reviews/mine', [ReviewController::class, 'mine'])->whereNumber('place');
     Route::put('places/{place}/reviews/{review}/reply', [ReviewController::class, 'reply'])->whereNumber('place')->whereNumber('review');
 
     Route::prefix('kyc/submissions')->middleware(['role:owner', 'json-only'])->group(function () {

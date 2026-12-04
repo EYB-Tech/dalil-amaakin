@@ -3,14 +3,17 @@
 namespace App\Http\Controllers\Web;
 
 use App\Enums\ModerationStatus;
+use App\Enums\PlaceEventKind;
 use App\Enums\PlaceStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Area;
 use App\Models\Category;
 use App\Models\Governorate;
 use App\Models\Place;
+use App\Models\PlaceEvent;
 use App\Models\Review;
 use App\Services\OpeningHours;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 class PageController extends Controller
@@ -81,10 +84,11 @@ class PageController extends Controller
             'description' => "{$title}: قايمة أماكن مع العنوان ورقم التليفون."]);
     }
 
-    public function place(Place $place)
+    public function place(Request $request, Place $place)
     {
         abort_unless($place->status === PlaceStatus::Published && $place->governorate->is_active, 404);
         $place->load(['category', 'area', 'governorate']);
+        PlaceEvent::record($place, PlaceEventKind::View, (string) $request->ip());
 
         $hours = app(OpeningHours::class);
         $reviews = Review::with('user')->where('place_id', $place->id)->where('status', ModerationStatus::Published)->latest()->limit(50)->get();

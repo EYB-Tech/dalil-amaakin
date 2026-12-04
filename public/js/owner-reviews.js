@@ -3,8 +3,9 @@
   const $ = (i) => document.getElementById(i), e = api.esc;
   const id = Number(location.pathname.split('/').pop());
   const STATUS = { pending: 'في المراجعة', published: 'منشور', rejected: 'مرفوض', removed: 'محذوف' };
+  const fmtDate = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : (d || ''); };
   const row = (r) => `<div class="review" data-id="${r.id}">
-    <div><strong class="stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</strong> <span class="muted">${e(r.author || 'مستخدم')} · ${e(r.created_at)} · ${STATUS[r.status] || e(r.status)}</span></div>
+    <div><strong class="stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</strong> <span class="muted">${e(r.author || 'مستخدم')} · ${fmtDate(r.created_at)} · ${STATUS[r.status] || e(r.status)}</span></div>
     ${r.body ? `<p>${e(r.body)}</p>` : ''}
     <p class="reply ${r.owner_reply ? '' : 'hidden'}"><strong>ردك:</strong> <span class="rtext">${e(r.owner_reply || '')}</span></p>
     <textarea maxlength="1000" placeholder="اكتب ردك">${e(r.owner_reply || '')}</textarea>
