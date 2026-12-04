@@ -146,11 +146,11 @@ class HoursTest extends TestCase
         $api = $this->getJson("/api/places/{$id}")->assertOk();
         $this->assertTrue($api->json('data.open_now'));
         $this->assertSame('23:00', $api->json('data.open_until'));
-        $this->get("/places/{$id}")->assertOk()->assertSee('مفتوح دلوقتي')->assertSee('مواعيد العمل')->assertSee('اجازة');
+        $this->get("/places/{$id}")->assertOk()->assertSee('مفتوح الآن')->assertSee('مواعيد العمل')->assertSee('اجازة');
 
         // replacing with nothing removes the status
         $this->actingAs($owner, 'sanctum')->putJson("/api/places/{$id}/hours", ['weekly' => []])->assertOk();
-        $this->get("/places/{$id}")->assertDontSee('مفتوح دلوقتي')->assertDontSee('مقفول دلوقتي');
+        $this->get("/places/{$id}")->assertDontSee('مفتوح الآن')->assertDontSee('مقفول الآن');
         $this->travelBack();
     }
 

@@ -21,7 +21,7 @@
         @if($place->website)<dt>الموقع</dt><dd><a href="{{ $place->website }}" rel="nofollow noopener">{{ $place->website }}</a></dd>@endif
     </dl>
     @if($openStatus)
-        <p class="open-now {{ $openStatus['open'] ? 'is-open' : 'is-closed' }}"><strong>{{ $openStatus['open'] ? 'مفتوح دلوقتي' : 'مقفول دلوقتي' }}</strong>@if($openStatus['open']) · لحد {{ \Carbon\Carbon::createFromFormat('H:i', $openStatus['until'])->format('g:i') }} {{ $openStatus['until'] < '12:00' ? 'ص' : 'م' }}@endif</p>
+        <p class="open-now {{ $openStatus['open'] ? 'is-open' : 'is-closed' }}"><strong>{{ $openStatus['open'] ? 'مفتوح الآن' : 'مقفول الآن' }}</strong>@if($openStatus['open']) · لحد {{ \Carbon\Carbon::createFromFormat('H:i', $openStatus['until'])->format('g:i') }} {{ $openStatus['until'] < '12:00' ? 'ص' : 'م' }}@endif</p>
         @php($names = [6 => 'السبت', 7 => 'الأحد', 1 => 'الاتنين', 2 => 'التلات', 3 => 'الأربع', 4 => 'الخميس', 5 => 'الجمعة'])
         <details class="hours"><summary>مواعيد العمل</summary><dl>
             @foreach($names as $d => $n)<dt>{{ $n }}</dt><dd>@if(empty($hours['weekly'][$d]))مقفول@else{{ collect($hours['weekly'][$d])->map(fn ($s) => 'من '.$s['open'].' إلى '.$s['close'])->implode(' ، ') }}@endif</dd>@endforeach
@@ -43,30 +43,6 @@
 @endif
 <div class="panel" id="reviews">
     <h2 style="margin-top:0">التقييمات @if($ratingCount)<span class="muted">({{ $ratingAvg }} من 5 · {{ $ratingCount }} تقييم)</span>@endif</h2>
-    <div id="review-form" class="hidden">
-        <div class="actions" style="margin-top:0">
-            <select id="rv-rating" aria-label="التقييم">
-                <option value="5">5 نجوم</option><option value="4">4 نجوم</option><option value="3">3 نجوم</option><option value="2">نجمتين</option><option value="1">نجمة</option>
-            </select>
-        </div>
-        <textarea id="rv-body" maxlength="1000" placeholder="اكتب تقييمك"></textarea>
-        <div class="actions"><button class="btn primary small" id="rv-send">ابعت التقييم</button></div>
-        <p class="meta">التقييم بيظهر بعد المراجعة. تقييم واحد لكل مستخدم لكل مكان.</p>
-    </div>
-    <p class="meta" id="review-msg" role="alert"></p>
-    <div id="photo-form" class="hidden" style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px">
-        <strong>أضِف صورة للمكان</strong>
-        <label class="file-drop" id="ph-drop">
-            <input type="file" id="ph-file" accept="image/jpeg,image/png,image/webp" capture="environment">
-            <span class="btn ghost small">اختر صورة</span>
-            <span class="meta" id="ph-name">لم تُختَر صورة</span>
-        </label>
-        <label style="display:block;margin:6px 0"><input type="checkbox" id="ph-consent" style="width:auto"> أوافق على نشر الصورة على صفحة المكان</label>
-        <div class="actions" style="margin:0"><button class="btn ghost small" id="ph-send">أرسل الصورة</button></div>
-        <p class="meta">الصورة تظهر بعد المراجعة.</p>
-        <p class="meta" id="photo-msg" role="alert"></p>
-    </div>
-    <p id="review-login" class="muted hidden"><a href="/owner">سجّل دخولك</a> حتى تكتب تقييمًا.</p>
     <div id="review-list">
     @forelse($reviews as $r)
         <div class="review">
@@ -78,6 +54,30 @@
     @empty
         <p class="muted">لا توجد تقييمات بعد. كن أول من يقيّم.</p>
     @endforelse
+    </div>
+    <div id="review-form" class="hidden" style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px">
+        <div class="actions" style="margin-top:0">
+            <select id="rv-rating" aria-label="التقييم">
+                <option value="5">5 نجوم</option><option value="4">4 نجوم</option><option value="3">3 نجوم</option><option value="2">نجمتين</option><option value="1">نجمة</option>
+            </select>
+        </div>
+        <textarea id="rv-body" maxlength="1000" placeholder="اكتب تقييمك"></textarea>
+        <div class="actions"><button class="btn primary small" id="rv-send">أرسل التقييم</button></div>
+        <p class="meta">يظهر التقييم بعد المراجعة. تقييم واحد لكل مستخدم لكل مكان.</p>
+    </div>
+    <p class="meta" id="review-msg" role="alert"></p>
+    <p id="review-login" class="muted hidden"><a href="/owner">سجّل دخولك</a> حتى تكتب تقييمًا.</p>
+    <div id="photo-form" class="hidden" style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px">
+        <strong>أضِف صورة للمكان</strong>
+        <label class="file-drop" id="ph-drop">
+            <input type="file" id="ph-file" accept="image/jpeg,image/png,image/webp" capture="environment">
+            <span class="btn ghost small">اختر صورة</span>
+            <span class="meta" id="ph-name">لم تُختَر صورة</span>
+        </label>
+        <label style="display:block;margin:6px 0"><input type="checkbox" id="ph-consent" style="width:auto"> أوافق على نشر الصورة على صفحة المكان</label>
+        <div class="actions" style="margin:0"><button class="btn ghost small" id="ph-send">أرسل الصورة</button></div>
+        <p class="meta">الصورة تظهر بعد المراجعة.</p>
+        <p class="meta" id="photo-msg" role="alert"></p>
     </div>
 </div>
 @if($pinned)<div id="map" data-lat="{{ $place->latitude }}" data-lng="{{ $place->longitude }}"></div>@endif
@@ -99,6 +99,6 @@ document.querySelectorAll('.actions a').forEach(a=>{
 });
 document.getElementById('report').onclick=async()=>{const reason=prompt('إيه المشكلة في المكان ده؟');if(!reason)return;
 const r=await fetch('/api/places/{{ $place->id }}/reports',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({reason})});
-alert(r.ok?'وصلنا البلاغ، شكرًا.':'مقدرناش نبعت البلاغ.');};
+alert(r.ok?'تم إرسال البلاغ، شكرًا.':'تعذّر إرسال البلاغ.');};
 </script>
 @endpush
