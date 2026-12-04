@@ -25,6 +25,7 @@ class Place extends Model
             'location_status' => LocationStatus::class,
             'source' => PlaceSource::class,
             'verified_until' => 'datetime',
+            'gold_until' => 'datetime',
             'verified_at' => 'datetime',
             'badge_suspended_at' => 'datetime',
         ];
@@ -39,7 +40,15 @@ class Place extends Model
     /** 'verified' (blue), 'gold', or null when no badge shows. Rows from before the tier column count as blue. */
     public function badgeLevel(): ?string
     {
-        return $this->hasBadge() ? ($this->badge_tier ?? 'verified') : null;
+        if (! $this->hasBadge()) {
+            return null;
+        }
+        // Gold has its own end date: when it passes, the place is blue again (if blue is still valid).
+        if (($this->badge_tier ?? 'verified') === 'gold' && ($this->gold_until === null || $this->gold_until->isPast())) {
+            return 'verified';
+        }
+
+        return $this->badge_tier ?? 'verified';
     }
 
     public function category(): BelongsTo

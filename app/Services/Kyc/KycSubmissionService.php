@@ -36,13 +36,19 @@ final class KycSubmissionService
     {
         $basic = [KycFileKind::IdFront, KycFileKind::IdBack, KycFileKind::Selfie];
 
+        if ($tier === KycTier::Gold) {
+            return [...$basic, KycFileKind::TaxCard, KycFileKind::CommercialRegister, KycFileKind::PremisesProof];
+        }
+
         return $tier === KycTier::Verified ? [...$basic, KycFileKind::TaxCard, KycFileKind::CommercialRegister] : $basic;
     }
 
     /** @return list<KycFileKind> */
     public static function allowedKinds(KycTier $tier): array
     {
-        return $tier === KycTier::Verified ? [...self::requiredKinds($tier), KycFileKind::BusinessOwnerId] : self::requiredKinds($tier);
+        return in_array($tier, [KycTier::Verified, KycTier::Gold], true)
+            ? [...self::requiredKinds($tier), KycFileKind::BusinessOwnerId]
+            : self::requiredKinds($tier);
     }
 
     public function start(User $user, Place $place, KycTier $tier, string $consentVersion, ?string $ip): KycSubmission
@@ -52,7 +58,7 @@ final class KycSubmissionService
         abort_unless($place->claimed_business_account_id === $account->id, 403, 'Verification starts after your claim on this place is approved.');
         abort_unless($place->status === PlaceStatus::Published, 409, 'The place is not published.');
 
-        abort_if($tier === KycTier::Gold, 422, 'The gold tier is not open yet.');
+        abort_if($tier === KycTier::Gold && ! config('dalil.gold.open'), 422, 'The gold tier is not open yet.');
         $approved = config('dalil.kyc.consent_version');
         // Fail closed: no consent text approved by a lawyer yet means nothing is collected.
         abort_if(blank($approved), 503, 'Verification is not open yet: no approved consent version is configured.');

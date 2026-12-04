@@ -10,6 +10,7 @@ enum KycFileKind: string
     case BusinessOwnerId = 'business_owner_id';
     case TaxCard = 'tax_card';
     case CommercialRegister = 'commercial_register';
+    case PremisesProof = 'premises_proof';
 
     /** @return list<string> */
     public static function values(): array

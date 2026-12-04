@@ -10,6 +10,32 @@ return [
         'spam_words' => array_filter(array_map('trim', explode(',', (string) env('REVIEW_SPAM_WORDS', '')))),
     ],
 
+    // Gold tier (higher than blue). Every criterion and every feature is its own switch, so one can change without
+    // touching the rest. Nothing paid, priced or search-ranked lives here: Featured stays a separate, unapproved item.
+    'gold' => [
+        'open' => env('GOLD_OPEN', false),
+        'validity_months' => 12,
+        'seasoning_days' => 90,
+        'clean_report_days' => 180,
+        'criteria' => [
+            'blue_valid' => true,
+            'seasoning_clean' => true,
+            'commercial_register' => true,
+            'premises_proof' => true,
+            'second_callback' => true,
+            'site_ownership' => true,
+        ],
+        'features' => [
+            'branches' => false,
+            'team_members' => false,
+            'bulk_edit' => false,
+            'stats' => false,
+            'queue_priority' => false,
+            'report_reply' => false,
+            'api' => false,
+        ],
+    ],
+
     'kyc' => [
         // Secret for salted HMAC-SHA256 of ID / register / tax numbers (PRD section 10).
         // Keep it in a secrets manager or a separate env var, never in the database or the repo.

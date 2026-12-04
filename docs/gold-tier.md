@@ -1,6 +1,18 @@
-# Gold badge (proposal, not approved)
+# Gold badge (approved by the parent on the owner's silence, 4 Dec 2026)
 
-Built so far: the `gold` value in `KycTier`, `places.badge_tier` (`verified` or `gold`), `Place::badgeLevel()`, a gold icon on every surface (same component, `--verified-gold`, plus an inner ring so it differs by shape, not only colour). Requests for gold are refused (422) and no reviewer path grants it. Nothing paid is wired.
+## Built: the grant path
+
+Every criterion and every feature is its own switch, so one item can change without touching the rest.
+
+- `config/dalil.php` → `gold.open` (off by default), `gold.criteria.*` (one switch per criterion), `gold.features.*` (one switch per paid feature, all off), `gold.validity_months`, `gold.seasoning_days`, `gold.clean_report_days`.
+- `App\Services\Kyc\GoldCriteria` computes the automatic criteria (`blue_valid`, `seasoning_clean`, `second_callback`, `site_ownership`) and lists what is unmet; reviewer criteria (`commercial_register`, `premises_proof`) are answered in the decision checklist under the same keys.
+- `BadgeService::grantGold()` / `endGold()`: gold has its own `places.gold_until`, capped at the end of the blue badge, so gold can end without touching blue. `Place::badgeLevel()` falls back to `verified` once `gold_until` passes, with no job.
+- Gold submissions need the verified documents plus a premises proof capture; the reviewer approval is refused while any enabled criterion is unmet.
+- Paid features (branches, team members, bulk edit, stats, queue priority, report reply, API) are config switches, all off. Nothing priced and nothing that changes search order is built.
+
+Original proposal below (kept for reference).
+
+Built earlier: the `gold` value in `KycTier`, `places.badge_tier` (`verified` or `gold`), `Place::badgeLevel()`, a gold icon on every surface (same component, `--verified-gold`, plus an inner ring so it differs by shape, not only colour). Requests for gold are refused (422) and no reviewer path grants it. Nothing paid is wired.
 
 ## Proposed eligibility (all of it, on top of the blue tier)
 
