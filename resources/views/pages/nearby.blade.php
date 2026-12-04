@@ -5,6 +5,7 @@
 <div class="panel" id="start">
     <p style="margin-top:0">هنطلب إذن الموقع مرة واحدة. موقعك بيتستخدم للبحث بس، ومش بنخزّنه.</p>
     <button class="btn primary" id="go">حدّد موقعي</button>
+    <label class="opt" style="margin-top:14px"><input type="checkbox" id="open" style="width:auto;margin-inline-end:8px"> مفتوح دلوقتي بس</label>
     <div class="chips" style="margin-top:14px" id="cats">
         <button class="chip on" data-cat="">الكل</button>
         @foreach($categories as $c)<button class="chip" data-cat="{{ $c->id }}">{{ $c->name_ar }}</button>@endforeach

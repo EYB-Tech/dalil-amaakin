@@ -8,6 +8,7 @@ use App\Models\Area;
 use App\Models\Category;
 use App\Models\Governorate;
 use App\Models\Place;
+use App\Services\OpeningHours;
 use Illuminate\Http\Response;
 
 class PageController extends Controller
@@ -83,7 +84,10 @@ class PageController extends Controller
         abort_unless($place->status === PlaceStatus::Published && $place->governorate->is_active, 404);
         $place->load(['category', 'area', 'governorate']);
 
-        return view('pages.place', ['place' => $place, 'pinned' => $place->location_status->value === 'pinned' && $place->latitude !== null]);
+        $hours = app(OpeningHours::class);
+
+        return view('pages.place', ['place' => $place, 'pinned' => $place->location_status->value === 'pinned' && $place->latitude !== null,
+            'hours' => $hours->describe($place->id), 'openStatus' => $hours->status($place->id)]);
     }
 
     public function sitemap(): Response

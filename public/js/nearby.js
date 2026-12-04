@@ -23,12 +23,12 @@
     }
     if (data.outside_coverage) return showFallback('موقعك برّه المحافظة المتاحة حاليًا. اختار منطقة من المتاح.');
     if (!data.places.length) {
-      results.innerHTML = '<div class="notice">مفيش أماكن قريبة منك في الدايرة دي. جرّب تختار منطقة.</div>';
+      results.innerHTML = `<div class="notice">${$('open').checked ? 'مفيش أماكن مفتوحة دلوقتي قريبة منك. جرّب تشيل الفلتر أو تختار منطقة.' : 'مفيش أماكن قريبة منك في الدايرة دي. جرّب تختار منطقة.'}</div>`;
       fallback.classList.remove('hidden');
       return;
     }
     results.innerHTML = data.places.map((p) => `
-      <div class="card"><div><h3><a href="/places/${p.id}">${esc(p.name)}</a>${p.verified ? verifiedBadge(p.badge) : ''}</h3>
+      <div class="card"><div><h3><a href="/places/${p.id}">${esc(p.name)}</a>${p.verified ? verifiedBadge(p.badge) : ''}${p.open_now === true ? '<span class="tag">مفتوح</span>' : p.open_now === false ? '<span class="tag closed">مقفول</span>' : ''}</h3>
       <div class="meta">${esc(p.address_text || '')}</div></div>
       <div style="display:flex;gap:8px;align-items:center"><span class="dist">${km(p.distance_m)}</span>
       <a class="btn ghost small" href="https://www.openstreetmap.org/?mlat=${p.latitude}&mlon=${p.longitude}#map=18/${p.latitude}/${p.longitude}" rel="noopener">خريطة</a></div></div>`).join('');
@@ -42,6 +42,7 @@
       // Coordinates go in the request for this one query. They are not saved in the page, storage or any cookie.
       const q = new URLSearchParams({ lat: latitude, lng: longitude, accuracy });
       if (cat) q.set('category', cat);
+      if ($('open').checked) q.set('open_now', '1');
       const r = await fetch('/api/places/nearby?' + q, { headers: { Accept: 'application/json' }, cache: 'no-store' });
       if (!r.ok) throw new Error('bad');
       render(await r.json(), accuracy);

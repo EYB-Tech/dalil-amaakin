@@ -22,12 +22,17 @@ final class NearbyService
     private const COLS = 'p.id, p.name, p.category_id, p.area_id, p.address_text, p.latitude, p.longitude, p.phone, p.whatsapp, p.verified_until, p.badge_suspended_at, p.badge_tier';
 
     /** @return array{places: list<array<string,mixed>>, outside_coverage: bool} */
-    public function find(float $lat, float $lng, int $radius = self::DEFAULT_RADIUS, ?int $categoryId = null, int $limit = 30): array
+    public function find(float $lat, float $lng, int $radius = self::DEFAULT_RADIUS, ?int $categoryId = null, int $limit = 30, bool $openNow = false): array
     {
         $radius = max(100, min($radius, self::MAX_RADIUS));
         $limit = max(1, min($limit, 50));
 
-        $rows = $this->cells($lat, $lng, $radius, $categoryId, $limit);
+        // "Open now" is decided in PHP (Cairo time, overnight slots, holidays), so fetch a wider set and cut it afterwards.
+        $rows = $this->cells($lat, $lng, $radius, $categoryId, $openNow ? 300 : $limit);
+        $status = app(OpeningHours::class)->statusMany(array_map(fn ($r) => (int) $r->id, $rows));
+        if ($openNow) {
+            $rows = array_slice(array_values(array_filter($rows, fn ($r) => ($status[(int) $r->id]['open'] ?? false) === true)), 0, $limit);
+        }
 
         $places = array_map(fn ($r) => [
             'id' => $r->id, 'name' => $r->name, 'category_id' => $r->category_id, 'area_id' => $r->area_id,
@@ -35,6 +40,7 @@ final class NearbyService
             'phone' => $r->phone, 'whatsapp' => $r->whatsapp,
             'verified' => $r->verified_until !== null && $r->badge_suspended_at === null && strtotime($r->verified_until) > time(),
             'badge' => ($r->verified_until !== null && $r->badge_suspended_at === null && strtotime($r->verified_until) > time()) ? ($r->badge_tier ?? 'verified') : null,
+            'open_now' => $status[(int) $r->id]['open'] ?? null, 'open_until' => $status[(int) $r->id]['until'] ?? null,
             'distance_m' => (int) round($r->metres),
         ], $rows);
 

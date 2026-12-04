@@ -9,6 +9,7 @@ use App\Models\Claim;
 use App\Models\Place;
 use App\Services\AuditLogger;
 use App\Services\Kyc\BadgeService;
+use App\Services\OpeningHours;
 use App\Services\PlaceEditService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -76,6 +77,30 @@ class OwnerPlaceController extends Controller
 
         return response()->json(['edit_id' => $r['edit']->id, 'status' => 'pending', 'drift_m' => $r['drift_m'],
             'needs_review' => $place->fresh()->location_status->value === 'needs_review'], 202);
+    }
+
+    /** Working hours are the owner's own data: saved at once and audited, no review. Name, phone and pin still go through review. */
+    public function hours(Request $request, Place $place, PlaceEditService $edits, OpeningHours $hours): JsonResponse
+    {
+        abort_unless($edits->ownsPlace($request->user(), $place), 403, 'You do not own this place.');
+        $t = ['required', 'date_format:H:i'];
+        $v = $request->validate([
+            'weekly' => ['present', 'array'], 'weekly.*' => ['array', 'max:2'],
+            'weekly.*.*.open' => $t, 'weekly.*.*.close' => $t,
+            'exceptions' => ['sometimes', 'array', 'max:60'],
+            'exceptions.*.date' => ['required', 'date_format:Y-m-d'], 'exceptions.*.closed' => ['required', 'boolean'],
+            'exceptions.*.open' => ['nullable', 'required_if:exceptions.*.closed,false', 'date_format:H:i'],
+            'exceptions.*.close' => ['nullable', 'required_if:exceptions.*.closed,false', 'date_format:H:i'],
+            'exceptions.*.note' => ['nullable', 'string', 'max:100'],
+        ]);
+        $weekly = [];
+        foreach ($v['weekly'] as $day => $slots) {
+            abort_unless(is_numeric($day) && (int) $day >= 1 && (int) $day <= 7, 422, 'Weekday must be 1 (Monday) to 7 (Sunday).');
+            $weekly[(int) $day] = array_values($slots);
+        }
+        $hours->replace($place, $request->user(), $weekly, array_values($v['exceptions'] ?? []));
+
+        return response()->json($hours->describe($place->id) + ['status' => $hours->status($place->id)]);
     }
 
     /** The signed-in owner's places and open claims. */

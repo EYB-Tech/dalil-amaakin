@@ -14,6 +14,7 @@ use App\Models\Place;
 use App\Models\Report;
 use App\Services\AuditLogger;
 use App\Services\NearbyService;
+use App\Services\OpeningHours;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -37,10 +38,10 @@ class PlaceController extends Controller
         $v = $request->validate([
             'lat' => ['required', 'numeric', 'between:-90,90'], 'lng' => ['required', 'numeric', 'between:-180,180'],
             'radius' => ['nullable', 'integer', 'min:100', 'max:'.NearbyService::MAX_RADIUS],
-            'category' => ['nullable', 'integer', 'exists:categories,id'], 'accuracy' => ['nullable', 'numeric', 'min:0'],
+            'category' => ['nullable', 'integer', 'exists:categories,id'], 'accuracy' => ['nullable', 'numeric', 'min:0'], 'open_now' => ['nullable', 'boolean'],
         ]);
 
-        $res = $nearby->find((float) $v['lat'], (float) $v['lng'], (int) ($v['radius'] ?? NearbyService::DEFAULT_RADIUS), $v['category'] ?? null);
+        $res = $nearby->find((float) $v['lat'], (float) $v['lng'], (int) ($v['radius'] ?? NearbyService::DEFAULT_RADIUS), $v['category'] ?? null, 30, $request->boolean('open_now'));
 
         return response()->json($res + [
             // Poor GPS (inside a mall or building): tell the client to show the area picker and show the accuracy.
@@ -73,7 +74,10 @@ class PlaceController extends Controller
     {
         abort_unless($place->status === PlaceStatus::Published, 404);
 
-        return response()->json(['data' => self::present($place)]);
+        $hours = app(OpeningHours::class);
+        $status = $hours->status($place->id);
+
+        return response()->json(['data' => self::present($place) + ['hours' => $hours->describe($place->id), 'open_now' => $status['open'] ?? null, 'open_until' => $status['until'] ?? null]]);
     }
 
     public function areas(): JsonResponse

@@ -29,6 +29,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('places', [PlaceController::class, 'store']);
     Route::post('places/{place}/claims', [OwnerPlaceController::class, 'claim'])->whereNumber('place');
     Route::patch('places/{place}', [OwnerPlaceController::class, 'update'])->whereNumber('place');
+    Route::put('places/{place}/hours', [OwnerPlaceController::class, 'hours'])->whereNumber('place');
     Route::put('places/{place}/location', [OwnerPlaceController::class, 'pin'])->whereNumber('place');
 
     Route::prefix('kyc/submissions')->middleware(['role:owner', 'json-only'])->group(function () {
