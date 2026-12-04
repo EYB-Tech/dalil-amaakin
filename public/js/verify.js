@@ -4,11 +4,11 @@
   const $ = (i) => document.getElementById(i), Q = window.CaptureQuality;
   const placeId = Number(location.pathname.split('/').pop());
   const LABELS = {
-    id_front: ['وش البطاقة', 'حط البطاقة جوّه الإطار والكلام كله واضح.'],
-    id_back: ['ضهر البطاقة', 'اقلب البطاقة وصوّر الضهر.'],
+    id_front: ['وجه البطاقة', 'ضَع البطاقة داخل الإطار بحيث تكون البيانات كلها واضحة.'],
+    id_back: ['ظهر البطاقة', 'اقلب البطاقة وصوّر الظهر.'],
     selfie: ['سيلفي', 'وشك كله ظاهر وإضاءة كويسة، من غير نضارة شمس.'],
-    tax_card: ['البطاقة الضريبية', 'الصفحة كلها جوّه الإطار.'],
-    commercial_register: ['السجل التجاري', 'الصفحة كلها جوّه الإطار.'],
+    tax_card: ['البطاقة الضريبية', 'الصفحة كلها داخل الإطار.'],
+    commercial_register: ['السجل التجاري', 'الصفحة كلها داخل الإطار.'],
   };
   const ORDER = { basic: ['id_front', 'id_back', 'selfie'], verified: ['id_front', 'id_back', 'selfie', 'tax_card', 'commercial_register'] };
   let cfg, consentVersion, tier = 'basic', sub, queue = [], idx = 0, stream = null, facing = 'environment', timer = null, shot = null;

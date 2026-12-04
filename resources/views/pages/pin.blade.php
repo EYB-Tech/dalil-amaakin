@@ -4,7 +4,7 @@
 @section('content')
 <div class="crumbs"><a href="/owner">لصاحب مكان</a> / تثبيت الموقع</div>
 <h1 id="name">تثبيت موقع المكان</h1>
-<div class="notice">الـGPS جوّه المباني ممكن يبعد 30 لـ 50 متر. وقف في المكان، اضغط «اقترح من الـGPS»، وبعدين حرّك الدبوس بإيدك على مدخل المكان وأكّد.</div>
+<div class="notice">قد يبتعد الـGPS داخل المباني بمقدار 30 إلى 50 مترًا. قِف في المكان، اضغط «اقترح من الـGPS»، ثم حرّك الدبوس بيدك إلى مدخل المكان وأكّد.</div>
 <div id="map"></div>
 <div class="panel"><div id="coords" class="meta">اضغط على الخريطة أو اسحب الدبوس.</div>
 <div class="actions"><button class="btn ghost small" id="gps">اقترح من الـGPS</button><button class="btn primary small" id="confirm" disabled>أكّد الموقع</button></div>
