@@ -37,9 +37,10 @@ const err=window.adminErr;
 async function load(){try{await list();$('auth').classList.add('hidden');$('app').classList.remove('hidden');
  }catch(x){if(x.status===401||x.status===403){api.logout();$('auth').classList.remove('hidden');$('auth-msg').textContent=x.status===403?'هذا الحساب ليس حساب أدمن.':'';}}}
 async function list(){const d=await api.call('GET','/admin/coupons');
- $('list').innerHTML=d.data.map(c=>`<div class="panel" data-id="${c.id}"><strong class="ltr">${e(c.code)}</strong> · ${TY[c.type](c.value)}
-  <div class="meta">الحالة: ${ST[c.state]} · الاستخدام: ${c.uses_count} من ${c.max_total_uses}${c.expires_at?' · ينتهي في '+dt(c.expires_at):''}</div>
-  <div class="actions"><button class="btn ghost small" data-log>سجل الاستخدام</button>${c.enabled?'<button class="btn ghost small" data-off>إيقاف</button>':'<button class="btn ghost small" data-on>تشغيل</button>'}</div><div class="log"></div></div>`).join('')||'<div class="notice">لا توجد كوبونات.</div>';}
+ $('list').innerHTML=d.data.map(c=>`<div class="panel" data-id="${c.id}" style="padding:10px 14px;margin:8px 0">
+  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px">
+   <div><strong class="ltr">${e(c.code)}</strong> · ${TY[c.type](c.value)}<div class="meta" style="margin:0">${ST[c.state]} · الاستخدام ${c.uses_count} من ${c.max_total_uses}${c.expires_at?' · ينتهي '+dt(c.expires_at):''}</div></div>
+   <div class="actions" style="margin:0"><button class="btn ghost small" data-log>السجل</button>${c.enabled?'<button class="btn ghost small" data-off>إيقاف</button>':'<button class="btn ghost small" data-on>تشغيل</button>'}</div></div><div class="log"></div></div>`).join('')||'<div class="notice">لا توجد كوبونات.</div>';}
 $('do-login').onclick=async()=>{try{await api.login($('login').value,$('password').value);await load();}catch(x){$('auth-msg').textContent='البيانات غير صحيحة.';}};
 $('c-type').onchange=()=>{$('c-value-label').textContent={free_period:'عدد الأيام',percent:'النسبة المئوية (من 1 إلى 99)',fixed:'المبلغ بالجنيه'}[$('c-type').value];};
 $('create').onclick=async()=>{try{const t=$('c-type').value;let v=parseFloat(String($('c-value').value).replace(',','.'));if(t==='fixed')v=Math.round(v*100);

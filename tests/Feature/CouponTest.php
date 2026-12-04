@@ -293,4 +293,26 @@ class CouponTest extends TestCase
             $this->assertStringNotContainsString('x.data?.message', $html, "$page shows raw API messages");
         }
     }
+
+    public function test_the_price_is_frozen_when_the_coupon_is_applied_not_when_it_is_read(): void
+    {
+        $admin = $this->admin();
+        $code = $this->make($admin, ['type' => 'fixed', 'value' => 10000, 'max_total_uses' => 5])->json('code');
+
+        $this->actingAs($admin, 'sanctum')->putJson('/api/admin/featured/settings', ['price_minor' => 50000])->assertOk();
+        $first = $this->redeem($admin, $code, $this->place())->assertCreated()->json('invoice');
+        $this->assertSame([50000, 10000, 40000], [$first['list_amount_minor'], $first['discount_minor'], $first['amount_minor']]);
+
+        // The admin raises the Featured price afterwards. The old invoice must not move, in any read path.
+        $this->actingAs($admin, 'sanctum')->putJson('/api/admin/featured/settings', ['price_minor' => 90000])->assertOk();
+        $listed = collect($this->actingAs($admin, 'sanctum')->getJson('/api/admin/invoices')->json('data'))->firstWhere('id', $first['id']);
+        $this->assertSame([50000, 10000, 40000], [$listed['list_amount_minor'], $listed['discount_minor'], $listed['amount_minor']]);
+        $row = DB::table('invoices')->where('id', $first['id'])->first();
+        $this->assertSame([50000, 10000, 40000], [(int) $row->list_amount_minor, (int) $row->discount_minor, (int) $row->amount_minor]);
+        $this->assertSame(10000, (int) DB::table('coupon_redemptions')->value('discount_minor'));
+
+        // A new use takes the new price.
+        $second = $this->redeem($admin, $code, $this->place())->assertCreated()->json('invoice');
+        $this->assertSame([90000, 10000, 80000], [$second['list_amount_minor'], $second['discount_minor'], $second['amount_minor']]);
+    }
 }
