@@ -11,6 +11,7 @@
 </section>
 <div id="app" class="hidden">
     <section class="panel"><h2 style="margin-top:0">أماكني</h2><div id="mine"></div></section>
+    <section class="panel hidden" id="inv-panel"><h2 style="margin-top:0">فواتيري</h2><div id="inv"></div></section>
     <section class="panel"><h2 style="margin-top:0">هذا مكاني</h2>
         <p class="meta" style="margin-top:0">ابحث عن اسم مكانك. بعد طلب الملكية، سيتصل المراجع بالرقم المنشور للمكان للتأكيد قبل الاعتماد.</p>
         <input id="q" placeholder="اسم المكان"><div id="found" style="margin-top:10px"></div></section>
@@ -25,8 +26,13 @@ async function load(){
   try{const d=await api.call('GET','/me/places');$('auth').classList.add('hidden');$('app').classList.remove('hidden');
     $('mine').innerHTML=(d.places.map(p=>`<div class="card"><div><h3>${e(p.name)}</h3><div class="meta">${p.location_status==='pinned'?'الموقع مثبّت':p.location_status==='needs_review'?'الموقع في المراجعة':'الموقع غير مثبّت بعد'}</div>${p.gold_renewal_due?'<div class="meta">توثيق الذهبي يقترب من الانتهاء، ابدأ التجديد من «وثّق المكان».</div>':''}<div class="meta" style="white-space:nowrap">آخر 30 يوم:</div><div class="stats"><span class="stat"><b>${p.stats.view.last_30_days}</b>مشاهدات</span><span class="stat"><b>${p.stats.call.last_30_days}</b>اتصالات</span><span class="stat"><b>${p.stats.whatsapp.last_30_days}</b>واتساب</span><span class="stat"><b>${p.stats.directions.last_30_days}</b>اتجاهات</span></div></div><div class="actions" style="margin:0"><a class="btn primary small" href="/owner/pin/${p.id}">ثبّت الموقع</a><a class="btn ghost small" href="/owner/hours/${p.id}">مواعيد العمل</a><a class="btn ghost small" href="/owner/reviews/${p.id}">التقييمات</a><a class="btn ghost small" href="/owner/verify/${p.id}">وثّق المكان</a></div></div>`).join('')
       +d.claims.filter(c=>c.status==='pending').map(c=>`<div class="card"><div><h3>${e(c.place_name)}</h3><div class="meta">طلب الملكية في انتظار مكالمة التأكيد</div></div></div>`).join(''))||'<div class="meta">لا توجد أماكن لديك بعد.</div>';
+    loadInvoices();
   }catch(x){if(x.status===401||x.status===403){api.logout();$('auth').classList.remove('hidden');$('app').classList.add('hidden');}}
 }
+const INV={issued:'صادرة، بانتظار الدفع',paid:'مدفوعة',void:'ملغاة'};
+async function loadInvoices(){try{const d=await api.call('GET','/me/invoices');
+  $('inv-panel').classList.toggle('hidden',!d.data.length);
+  $('inv').innerHTML=d.data.map(i=>`<div class="card"><div><h3><span class="ltr">${e(i.number)}</span></h3><div class="meta">${e(i.description)}</div><div class="meta">${INV[i.status]||''}${i.paid_at?' · '+new Date(i.paid_at).toLocaleDateString('en-GB'):''}</div></div><strong><span class="ltr">${e(i.amount)}</span> ج.م</strong></div>`).join('');}catch(x){}}
 $('do-login').onclick=async()=>{try{await api.login($('login').value,$('password').value);await load();}catch(x){$('auth-msg').textContent=x.status===429?'محاولات كثيرة. انتظر دقيقة.':'البيانات غير صحيحة.';}};
 $('logout').onclick=()=>{api.logout();location.reload();};
 let t;$('q').oninput=()=>{clearTimeout(t);t=setTimeout(async()=>{const q=$('q').value.trim();if(q.length<2){$('found').innerHTML='';return;}

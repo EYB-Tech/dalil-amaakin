@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\Admin\InvoiceController;
 use App\Http\Controllers\Api\Admin\KycReviewController;
 use App\Http\Controllers\Api\Admin\ReviewQueueController;
 use App\Http\Controllers\Api\Admin\UserRoleController;
@@ -67,8 +68,14 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     Route::get('me', [AuthController::class, 'me']);
+    Route::get('me/invoices', [InvoiceController::class, 'mine'])->middleware('role:owner');
 
     Route::prefix('admin')->middleware('role:admin')->group(function () {
         Route::patch('users/{user}/role', [UserRoleController::class, 'update']);
+        Route::get('invoices', [InvoiceController::class, 'index']);
+        Route::get('billing/accounts', [InvoiceController::class, 'accounts']);
+        Route::post('invoices', [InvoiceController::class, 'store']);
+        Route::post('invoices/{invoice}/paid', [InvoiceController::class, 'paid'])->whereNumber('invoice');
+        Route::post('invoices/{invoice}/void', [InvoiceController::class, 'void'])->whereNumber('invoice');
     });
 });
