@@ -28,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('reports', fn (Request $r) => Limit::perHour(20)->by($r->ip()));
         RateLimiter::for('events', fn (Request $r) => Limit::perHour(60)->by($r->ip()));
         RateLimiter::for('reviews', fn (Request $r) => [Limit::perHour(5)->by('reviews|'.$r->user()?->id), Limit::perHour(15)->by('reviews-ip|'.$r->ip())]);
+        RateLimiter::for('photos', fn (Request $r) => [Limit::perHour(10)->by('photos|'.$r->user()?->id), Limit::perHour(20)->by('photos-ip|'.$r->ip())]);
         RateLimiter::for('kyc', fn (Request $r) => Limit::perHour(20)->by('kyc|'.$r->user()?->id.'|'.$r->ip()));
         RateLimiter::for('kyc-files', fn (Request $r) => Limit::perHour(60)->by('kyc-files|'.$r->user()?->id));
         RateLimiter::for('register', fn (Request $r) => Limit::perHour(10)->by($r->ip()));

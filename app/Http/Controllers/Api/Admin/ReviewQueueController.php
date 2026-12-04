@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Models\BusinessAccount;
 use App\Models\Claim;
 use App\Models\KycSubmission;
+use App\Models\Photo;
 use App\Models\PlaceEdit;
 use App\Models\Report;
 use App\Models\Review;
@@ -18,6 +19,7 @@ use App\Services\Kyc\KycReviewService;
 use App\Services\PlaceEditService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class ReviewQueueController extends Controller
@@ -43,12 +45,16 @@ class ReviewQueueController extends Controller
             ->join('places', 'places.id', '=', 'reviews.place_id')->join('users', 'users.id', '=', 'reviews.user_id')
             ->select('reviews.id', 'reviews.created_at', 'reviews.rating', 'reviews.body', 'users.name as author', 'places.id as place_id', 'places.name as place_name', 'places.verified_until', 'places.badge_suspended_at', 'places.badge_tier')
             ->get()->map(fn ($r) => ['type' => 'review'] + self::withBadge($r->toArray()));
+        $photos = Photo::where('photos.status', ModerationStatus::Pending->value)
+            ->join('places', 'places.id', '=', 'photos.place_id')
+            ->select('photos.id', 'photos.created_at', 'photos.source', 'photos.storage_key', 'places.id as place_id', 'places.name as place_name', 'places.verified_until', 'places.badge_suspended_at', 'places.badge_tier')
+            ->get()->map(fn ($r) => ['type' => 'photo'] + self::withBadge($r->toArray()));
         $reports = Report::where('reports.status', 'open')
             ->join('places', 'places.id', '=', 'reports.place_id')->leftJoin('reviews', 'reviews.id', '=', 'reports.review_id')
             ->select('reports.id', 'reports.created_at', 'reports.reason', 'reports.review_id', 'reviews.rating as review_rating', 'reviews.body as review_body', 'places.id as place_id', 'places.name as place_name', 'places.verified_until', 'places.badge_suspended_at', 'places.badge_tier')
             ->get()->map(fn ($r) => ['type' => 'report'] + self::withBadge($r->toArray()));
 
-        return response()->json(['data' => $claims->concat($edits)->concat($kycRows)->concat($reviews)->concat($reports)->sortBy('created_at')->values()->all()]);
+        return response()->json(['data' => $claims->concat($edits)->concat($kycRows)->concat($reviews)->concat($photos)->concat($reports)->sortBy('created_at')->values()->all()]);
     }
 
     /** Does the place show the verified badge right now? Replaces the raw columns so they never leave the server. */
@@ -107,6 +113,26 @@ class ReviewQueueController extends Controller
         $audit->record('report.decided', $request->user(), $report, $before, ['status' => $v['decision'], 'reason' => $v['reason'] ?? null]);
 
         return response()->json(['id' => $report->id, 'status' => $report->status->value]);
+    }
+
+    /** Approve (publish) or reject a photo. Rejecting deletes the file and needs a reason. */
+    public function photo(Request $request, Photo $photo, AuditLogger $audit): JsonResponse
+    {
+        $v = $request->validate(['decision' => ['required', Rule::in(['approve', 'reject'])], 'reason' => ['nullable', 'string', 'max:1000']]);
+        abort_if($v['decision'] === 'reject' && blank($v['reason'] ?? null), 422, 'A reason is required.');
+
+        $ownerUser = BusinessAccount::whereKey($photo->place->claimed_business_account_id)->value('user_id');
+        abort_if($ownerUser !== null && $ownerUser === $request->user()->id, 403, 'You cannot review content on a place you own.');
+
+        $before = ['status' => $photo->status->value];
+        $status = $v['decision'] === 'approve' ? ModerationStatus::Published : ModerationStatus::Rejected;
+        $photo->update(['status' => $status]);
+        if ($status === ModerationStatus::Rejected && $photo->storage_key) {
+            Storage::disk('public')->delete($photo->storage_key);
+        }
+        $audit->record('photo.moderated', $request->user(), $photo, $before, ['status' => $status->value, 'reason' => $v['reason'] ?? null]);
+
+        return response()->json(['id' => $photo->id, 'status' => $photo->status->value]);
     }
 
     public function edit(Request $request, PlaceEdit $edit, PlaceEditService $svc): JsonResponse

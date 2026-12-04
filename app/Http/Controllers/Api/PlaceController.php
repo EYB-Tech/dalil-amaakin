@@ -12,6 +12,7 @@ use App\Models\Area;
 use App\Models\Category;
 use App\Models\Claim;
 use App\Models\Governorate;
+use App\Models\Photo;
 use App\Models\Place;
 use App\Models\PlaceEvent;
 use App\Models\Report;
@@ -22,6 +23,7 @@ use App\Services\OpeningHours;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class PlaceController extends Controller
@@ -88,6 +90,8 @@ class PlaceController extends Controller
             'hours' => $hours->describe($place->id), 'open_now' => $status['open'] ?? null, 'open_until' => $status['until'] ?? null,
             'rating_avg' => $reviews->count() ? round($reviews->avg('rating'), 1) : null, 'rating_count' => $reviews->count(),
             'reviews' => $reviews->map(fn ($r) => ['id' => $r->id, 'rating' => $r->rating, 'body' => $r->body, 'author' => $r->user?->name, 'owner_reply' => $r->owner_reply, 'created_at' => $r->created_at->toDateString()])->all(),
+            'photos' => Photo::where('place_id', $place->id)->where('status', ModerationStatus::Published)->latest()->limit(20)->get()
+                ->map(fn ($ph) => ['id' => $ph->id, 'url' => Storage::disk('public')->url($ph->storage_key), 'source' => $ph->source->value])->all(),
         ]]);
     }
 

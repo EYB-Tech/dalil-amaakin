@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Area;
 use App\Models\Category;
 use App\Models\Governorate;
+use App\Models\Photo;
 use App\Models\Place;
 use App\Models\PlaceEvent;
 use App\Models\Review;
@@ -95,6 +96,7 @@ class PageController extends Controller
 
         return view('pages.place', ['place' => $place, 'pinned' => $place->location_status->value === 'pinned' && $place->latitude !== null,
             'reviews' => $reviews, 'ratingAvg' => $reviews->count() ? round($reviews->avg('rating'), 1) : null, 'ratingCount' => $reviews->count(),
+            'photos' => Photo::where('place_id', $place->id)->where('status', ModerationStatus::Published)->latest()->limit(20)->get(),
             'hours' => $hours->describe($place->id), 'openStatus' => $hours->status($place->id)]);
     }
 

@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Admin\UserRoleController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\KycController;
 use App\Http\Controllers\Api\OwnerPlaceController;
+use App\Http\Controllers\Api\PhotoController;
 use App\Http\Controllers\Api\PlaceController;
 use App\Http\Controllers\Api\ReviewController;
 use Illuminate\Support\Facades\Route;
@@ -38,6 +39,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('places/{place}/reviews', [ReviewController::class, 'index'])->whereNumber('place');
     Route::get('places/{place}/reviews/mine', [ReviewController::class, 'mine'])->whereNumber('place');
     Route::put('places/{place}/reviews/{review}/reply', [ReviewController::class, 'reply'])->whereNumber('place')->whereNumber('review');
+    Route::post('places/{place}/photos', [PhotoController::class, 'store'])->whereNumber('place')->middleware('throttle:photos');
 
     Route::prefix('kyc/submissions')->middleware(['role:owner', 'json-only'])->group(function () {
         Route::get('consent', [KycController::class, 'consent']);
@@ -60,6 +62,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('claims/{claim}/decision', [ReviewQueueController::class, 'claim']);
         Route::post('edits/{edit}/decision', [ReviewQueueController::class, 'edit']);
         Route::post('reviews/{review}/decision', [ReviewQueueController::class, 'review'])->whereNumber('review');
+        Route::post('photos/{photo}/decision', [ReviewQueueController::class, 'photo'])->whereNumber('photo');
         Route::post('reports/{report}/decision', [ReviewQueueController::class, 'reportDecision'])->whereNumber('report');
     });
 

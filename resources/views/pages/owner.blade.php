@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', 'صاحب مكان - دليل الأماكن')
 @section('content')
+@push('head')<style>.stat{white-space:nowrap;display:inline-block;margin-inline-end:12px}</style>@endpush
 <h1>لصاحب مكان</h1>
 <section class="panel" id="auth">
     <label>الإيميل أو الموبايل</label><input id="login" autocomplete="username" dir="ltr">
@@ -22,7 +23,7 @@
 const $=(i)=>document.getElementById(i),e=api.esc;
 async function load(){
   try{const d=await api.call('GET','/me/places');$('auth').classList.add('hidden');$('app').classList.remove('hidden');
-    $('mine').innerHTML=(d.places.map(p=>`<div class="card"><div><h3>${e(p.name)}</h3><div class="meta">${p.location_status==='pinned'?'الموقع مثبّت':p.location_status==='needs_review'?'الموقع في المراجعة':'الموقع لسه مش مثبّت'}</div><div class="meta">آخر 30 يوم: مشاهدات ${p.stats.view.last_30_days} · اتصال ${p.stats.call.last_30_days} · واتساب ${p.stats.whatsapp.last_30_days} · اتجاهات ${p.stats.directions.last_30_days}</div></div><div class="actions" style="margin:0"><a class="btn primary small" href="/owner/pin/${p.id}">ثبّت الموقع</a><a class="btn ghost small" href="/owner/hours/${p.id}">مواعيد العمل</a><a class="btn ghost small" href="/owner/reviews/${p.id}">التقييمات</a><a class="btn ghost small" href="/owner/verify/${p.id}">وثّق المكان</a></div></div>`).join('')
+    $('mine').innerHTML=(d.places.map(p=>`<div class="card"><div><h3>${e(p.name)}</h3><div class="meta">${p.location_status==='pinned'?'الموقع مثبّت':p.location_status==='needs_review'?'الموقع في المراجعة':'الموقع لسه مش مثبّت'}</div><div class="meta">آخر 30 يوم: <span class="stat">مشاهدات ${p.stats.view.last_30_days}</span><span class="stat">اتصال ${p.stats.call.last_30_days}</span><span class="stat">واتساب ${p.stats.whatsapp.last_30_days}</span><span class="stat">اتجاهات ${p.stats.directions.last_30_days}</span></div></div><div class="actions" style="margin:0"><a class="btn primary small" href="/owner/pin/${p.id}">ثبّت الموقع</a><a class="btn ghost small" href="/owner/hours/${p.id}">مواعيد العمل</a><a class="btn ghost small" href="/owner/reviews/${p.id}">التقييمات</a><a class="btn ghost small" href="/owner/verify/${p.id}">وثّق المكان</a></div></div>`).join('')
       +d.claims.filter(c=>c.status==='pending').map(c=>`<div class="card"><div><h3>${e(c.place_name)}</h3><div class="meta">طلب الملكية في انتظار مكالمة التأكيد</div></div></div>`).join(''))||'<div class="meta">لسه ماعندكش أماكن.</div>';
   }catch(x){if(x.status===401||x.status===403){api.logout();$('auth').classList.remove('hidden');$('app').classList.add('hidden');}}
 }

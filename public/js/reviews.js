@@ -27,6 +27,8 @@
     let mine = null;
     try { mine = (await api.call('GET', `/places/${place}/reviews/mine`)).review; } catch (x) { /* fall through to the form */ }
     if (mine) {
+      // A published review already shows in the list; remove that duplicate so the count matches what is visible.
+      if (mine.status === 'published') { const li = document.querySelector(`.rv-report[data-id="${mine.id}"]`); if (li) li.closest('.review').remove(); }
       $('review-form').outerHTML = `<div class="review"><strong class="stars">${'★'.repeat(mine.rating)}${'☆'.repeat(5 - mine.rating)}</strong> <span class="muted">تقييمك · ${STATUS[mine.status] || e(mine.status)}</span>${mine.body ? `<p>${e(mine.body)}</p>` : ''}${mine.status === 'pending' ? '<p class="meta">هيظهر بعد المراجعة.</p>' : ''}</div>`;
     } else $('review-form').classList.remove('hidden');
   })();
