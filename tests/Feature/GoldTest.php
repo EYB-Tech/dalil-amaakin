@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\UserRole;
 use App\Models\BusinessAccount;
+use App\Models\KycSubmission;
 use App\Models\Place;
 use App\Models\User;
 use App\Services\Kyc\BadgeService;
@@ -110,6 +111,80 @@ class GoldTest extends TestCase
         app(BadgeService::class)->endGold($place->fresh(), 'reviewer_other', $reviewer);
         $this->assertSame('verified', $place->fresh()->badgeLevel());
         $this->assertNull($place->fresh()->gold_until);
+    }
+
+    public function test_reviewer_queue_shows_the_gold_criteria_and_answers_them(): void
+    {
+        $place = $this->bluePlace();
+        [$rev, $token] = [User::factory()->role(UserRole::Reviewer)->create(), null];
+        $token = $rev->createToken('t')->plainTextToken;
+        $sid = KycSubmission::create([
+            'business_account_id' => $place->claimed_business_account_id, 'place_id' => $place->id,
+            'tier_requested' => 'gold', 'status' => 'under_review', 'consent_version' => 'test-consent-v0', 'consent_at' => now(),
+            'submitted_at' => now(), 'sla_due_at' => now()->addHours(48), 'hash_key_version' => 1,
+        ]);
+        $this->app['auth']->forgetGuards();
+        $detail = $this->withToken($token)->getJson("/api/admin/kyc/{$sid->id}")->assertOk()->json();
+        $this->assertTrue($detail['gold']['criteria']['blue_valid']['ok']);
+        $this->assertArrayHasKey('commercial_register', $detail['gold']['reviewer_items']);
+
+        // the queue page carries the kyc branch and its checklist keys
+        $page = file_get_contents(resource_path('views/pages/queue.blade.php'));
+        $this->assertStringContainsString("i.type==='kyc'", $page);
+        $this->assertStringContainsString('/admin/kyc/', $page);
+        $this->assertStringContainsString('reviewer_items', $page);
+    }
+
+    private const ID_NO = '29901017777777';
+
+    private function capture(): array
+    {
+        $im = imagecreatetruecolor(800, 500);
+        for ($i = 0; $i < 400; $i++) {
+            imagefilledrectangle($im, random_int(0, 800), random_int(0, 500), random_int(0, 800), random_int(0, 500), imagecolorallocate($im, random_int(0, 255), random_int(0, 255), random_int(0, 255)));
+        }
+        ob_start();
+        imagejpeg($im, null, 80);
+        $bytes = ob_get_clean();
+
+        return ['data' => 'data:image/jpeg;base64,'.base64_encode($bytes), 'meta' => ['width' => 800, 'height' => 500, 'bytes' => strlen($bytes), 'sharpness' => 120.5, 'glare' => false]];
+    }
+
+    /** Gold goes all the way through the reviewer path and the place ends up gold with its own end date. */
+    public function test_a_reviewer_grants_gold_and_the_place_carries_both_dates(): void
+    {
+        [$owner, $place] = $this->ownerWithPlace();
+        $place->update(['verified_until' => now()->addMonths(6), 'verified_at' => now()->subDays(120), 'badge_tier' => 'verified']);
+        $sid = $this->actingAs($owner, 'sanctum')->postJson('/api/kyc/submissions', ['place_id' => $place->id, 'tier' => 'gold', 'consent' => true, 'consent_version' => 'test-consent-v0'])->assertCreated()->json('id');
+        foreach (['id_front', 'id_back', 'selfie', 'tax_card', 'commercial_register', 'premises_proof'] as $kind) {
+            $c = $this->capture();
+            $this->actingAs($owner, 'sanctum')->postJson("/api/kyc/submissions/{$sid}/files", ['kind' => $kind, 'image' => $c['data'], 'capture_meta' => $c['meta']])->assertCreated();
+        }
+        $this->actingAs($owner, 'sanctum')->postJson("/api/kyc/submissions/{$sid}/submit", ['owner_id_number' => self::ID_NO, 'owner_name_on_id' => 'تجريبي أحمد',
+            'register_no' => 'REG-GOLD', 'tax_no' => 'TAX-GOLD', 'business_name_on_register' => 'تجريبي شركة'])->assertOk();
+
+        $rev = User::factory()->role(UserRole::Reviewer)->create();
+        $token = $rev->createToken('t')->plainTextToken;
+        $this->app['auth']->forgetGuards();
+        $files = $this->withToken($token)->getJson("/api/admin/kyc/{$sid}")->assertOk()->json('files');
+        foreach ($files as $f) {
+            $this->withToken($token)->get($f['url'])->assertOk();
+        }
+
+        $payload = ['decision' => 'approved', 'callback_result' => 'reached_confirmed', 'observed_id_number' => self::ID_NO,
+            'checklist' => ['face_matches' => true, 'id_valid' => true, 'no_tampering' => true, 'names_match' => true, 'place_matches' => true,
+                'commercial_register' => true, 'premises_proof' => true]];
+
+        // a gold approval with a reviewer criterion unanswered is refused
+        $bad = $payload;
+        $bad['checklist']['premises_proof'] = false;
+        $this->withToken($token)->postJson("/api/admin/kyc/{$sid}/decision", $bad)->assertStatus(422);
+
+        $this->withToken($token)->postJson("/api/admin/kyc/{$sid}/decision", $payload)->assertOk();
+        $fresh = $place->fresh();
+        $this->assertSame('gold', $fresh->badgeLevel());
+        $this->assertNotNull($fresh->gold_until);
+        $this->assertTrue($fresh->gold_until->lte($fresh->verified_until));
     }
 
     public function test_paid_features_are_off_until_approved(): void

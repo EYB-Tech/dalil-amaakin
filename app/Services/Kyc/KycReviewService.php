@@ -29,6 +29,7 @@ final class KycReviewService
         private readonly KycFileStore $store,
         private readonly IdentifierHasher $hasher,
         private readonly BadgeService $badge,
+        private readonly GoldCriteria $gold,
         private readonly AuditLogger $audit,
     ) {}
 
@@ -108,7 +109,12 @@ final class KycReviewService
             'submitted_at' => $s->submitted_at, 'sla_due_at' => $s->sla_due_at,
             'capture_meta' => $s->capture_meta,
             'duplicates' => $this->duplicates($s), 'reused_images' => $this->reusedImages($s),
-            'required_checklist' => ['face_matches', 'id_valid', 'no_tampering'] + ($s->tier_requested === KycTier::Verified ? [3 => 'names_match', 4 => 'place_matches'] : []),
+            'required_checklist' => ['face_matches', 'id_valid', 'no_tampering']
+                + (in_array($s->tier_requested, [KycTier::Verified, KycTier::Gold], true) ? [3 => 'names_match', 4 => 'place_matches'] : []),
+            'gold' => $s->tier_requested === KycTier::Gold ? [
+                'criteria' => $this->gold->automatic($s->place),
+                'reviewer_items' => GoldCriteria::reviewerItems(),
+            ] : null,
             'files' => $files,
         ];
     }
@@ -161,7 +167,9 @@ final class KycReviewService
                 $this->assertApprovable($s, $reviewer, $checklist, $auto, $verifiedTier, $files);
             }
 
-            $record = array_merge(array_fill_keys(self::REVIEWER_ITEMS, null), array_intersect_key($checklist, array_flip(self::REVIEWER_ITEMS)), $auto);
+            $goldItems = $s->tier_requested === KycTier::Gold ? GoldCriteria::REVIEWER_ITEMS : [];
+            $record = array_merge(array_fill_keys(self::REVIEWER_ITEMS, null), array_intersect_key($checklist, array_flip(self::REVIEWER_ITEMS)),
+                array_fill_keys($goldItems, null), array_intersect_key($checklist, array_flip($goldItems)), $auto);
             ReviewDecision::create([
                 'submission_id' => $s->id, 'reviewer_id' => $reviewer->id, 'decision' => $decision, 'reason_code' => $reason?->value,
                 'checklist' => $record, 'callback_result' => $callback, 'callback_at' => $callback === CallbackResult::NotDone ? null : now(),
@@ -176,9 +184,13 @@ final class KycReviewService
                 // A renewal replaces the earlier approval for this place.
                 KycSubmission::where('place_id', $s->place_id)->where('id', '!=', $s->id)->where('status', 'verified')
                     ->update(['status' => KycStatus::Expired->value, 'valid_until' => $now]);
-                if ($verifiedTier) {
+                if ($verifiedTier || $s->tier_requested === KycTier::Gold) {
                     $this->badge->grant($place, $until);
                     DB::table('business_accounts')->where('id', $s->business_account_id)->update(['tier' => 'verified']);
+                }
+                if ($s->tier_requested === KycTier::Gold) {
+                    $months = (int) config('dalil.gold.validity_months', 12);
+                    $this->badge->grantGold($place->fresh(), $now->copy()->addMonthsNoOverflow($months));
                 }
             } elseif ($decision === ReviewDecisionType::Rejected) {
                 $changes += ['status' => KycStatus::Rejected, 'files_delete_after' => $now->copy()->addDays(config('dalil.kyc.retention_days'))];
@@ -207,6 +219,9 @@ final class KycReviewService
             ReviewDecision::create(['submission_id' => $s->id, 'reviewer_id' => $reviewer->id, 'decision' => ReviewDecisionType::Rejected,
                 'reason_code' => $reason->value, 'checklist' => ['revoked' => true], 'callback_result' => CallbackResult::NotDone, 'decided_at' => now()]);
             $s->update(['status' => KycStatus::Rejected, 'reason_code' => $reason->value, 'valid_until' => now()]);
+            if ($place->badge_tier === 'gold') {
+                $this->badge->endGold($place, 'reviewer_'.$reason->value, $reviewer);
+            }
             $this->badge->revoke($place, $reason->value, $reviewer);
             $this->audit->record('kyc.revoked', $reviewer, $s, null, ['submission_id' => $s->id, 'reason' => $reason->value]);
 
@@ -236,7 +251,13 @@ final class KycReviewService
         if ($auto['id_number_matches_photo'] !== true) {
             $fail('Enter the ID number you read from the photo. It must match what the owner submitted.');
         }
-        if ($verifiedTier) {
+        if ($s->tier_requested === KycTier::Gold) {
+            $missed = $this->gold->unmet($s->place, $checklist);
+            if ($missed !== []) {
+                $fail('Gold criteria not met: '.implode(', ', $missed).'.');
+            }
+        }
+        if ($verifiedTier || $s->tier_requested === KycTier::Gold) {
             foreach (['names_match', 'place_matches'] as $item) {
                 if (($checklist[$item] ?? null) !== true) {
                     $fail("Checklist item '{$item}' must be answered yes to approve the verified tier.");

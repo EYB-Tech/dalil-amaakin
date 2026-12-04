@@ -28,6 +28,16 @@ async function load(){try{const d=await api.call('GET','/admin/queue');$('auth')
   if(i.type==='review')return `<div class="panel" data-type="review" data-id="${i.id}"><strong>تقييم ${'★'.repeat(i.rating||0)}</strong> · ${e(i.place_name)}${i.place_verified?verifiedBadge(i.place_badge):''}
   <div class="meta">من: ${e(i.author||'مستخدم')}</div>${i.body?`<div class="meta">${e(i.body)}</div>`:''}
   <label>السبب (للرفض)</label><input class="why"><div class="actions"><button class="btn primary small" data-d="approve">اعتماد</button><button class="btn ghost small" data-d="reject">رفض</button></div></div>`;
+  if(i.type==='kyc'){const gold=i.tier==='gold',tierName=gold?'ذهبي':(i.tier==='verified'?'أزرق':'أساسي');
+   return `<div class="panel" data-type="kyc" data-id="${i.id}"><strong>توثيق ${tierName}</strong> · ${e(i.place_name)}${i.place_verified?verifiedBadge(i.place_badge):''}
+   <div class="meta">من: ${e(i.display_name)} · ${i.sla_minutes_left<0?'تأخرت '+Math.abs(i.sla_minutes_left)+' دقيقة':'المتبقي '+i.sla_minutes_left+' دقيقة'}</div>
+   ${i.duplicate_alert?'<div class="notice">تنبيه: نفس الهوية أو السجل التجاري مستخدم في حساب آخر.</div>':''}
+   <div class="actions"><button class="btn ghost small" data-open>عرض المستندات</button></div><div class="files"></div>
+   <div class="checks"></div>
+   <label>رقم الهوية المقروء من الصورة</label><input class="idno" dir="ltr">
+   <label>نتيجة مكالمة التأكيد</label><select class="cb"><option value="not_done">لم أتصل بعد</option><option value="reached_confirmed">اتصلت وأكّد</option><option value="no_answer">لا يوجد رد</option><option value="denied">أنكر</option></select>
+   <label>سبب الرفض (عند الرفض)</label><select class="why"><option value="">-</option><option value="documents_incomplete">مستندات ناقصة</option><option value="documents_expired">مستندات منتهية</option><option value="blurry_image">صورة غير واضحة</option><option value="name_mismatch">اسم غير مطابق</option><option value="business_mismatch">اسم النشاط غير مطابق</option><option value="duplicate_identity">هوية مكررة</option><option value="callback_denied">المكالمة أنكرت</option><option value="callback_no_answer">لا يوجد رد على المكالمة</option><option value="other">أخرى</option></select>
+   <div class="actions"><button class="btn primary small" data-d="approved">اعتماد</button><button class="btn ghost small" data-d="needs_more">مستندات إضافية</button><button class="btn ghost small" data-d="rejected">رفض</button></div></div>`;}
   return `<div class="panel" data-type="report" data-id="${i.id}"><strong>بلاغ${i.review_id?' عن تقييم':' عن مكان'}</strong> · ${e(i.place_name)}${i.place_verified?verifiedBadge(i.place_badge):''}
   <div class="meta">السبب: ${e(i.reason)}</div>${i.review_body?`<div class="meta">التقييم: ${'★'.repeat(i.review_rating||0)} ${e(i.review_body)}</div>`:''}
   <label>ملاحظة (اختياري)</label><input class="why"><div class="actions"><button class="btn primary small" data-d="actioned">اتخذ إجراء</button><button class="btn ghost small" data-d="dismissed">تجاهل</button></div></div>`;
@@ -35,7 +45,26 @@ async function load(){try{const d=await api.call('GET','/admin/queue');$('auth')
  $('items').innerHTML=d.data.map(item).join('')||'<div class="notice">الطابور فارغ.</div>';
  }catch(x){if(x.status===401||x.status===403){api.logout();$('auth').classList.remove('hidden');$('auth-msg').textContent=x.status===403?'هذا الحساب ليس حساب مراجع.':'';}}}
 $('do-login').onclick=async()=>{try{await api.login($('login').value,$('password').value);await load();}catch(x){$('auth-msg').textContent='البيانات غير صحيحة.';}};
-$('items').onclick=async(ev)=>{const b=ev.target.closest('[data-d]');if(!b)return;const p=b.closest('[data-id]');const body={decision:b.dataset.d,reason:p.querySelector('.why').value||undefined};
+$('items').onclick=async(ev)=>{const op=ev.target.closest('[data-open]');
+ if(op){const p=op.closest('[data-id]');const d=await api.call('GET','/admin/kyc/'+p.dataset.id);const g=d.gold;
+  const T={face_matches:'الوجه مطابق للهوية',id_valid:'الهوية سارية',no_tampering:'لا يوجد تعديل في الصور',names_match:'الأسماء متطابقة',place_matches:'بيانات المكان متطابقة',commercial_register:'سجل تجاري حديث واسم النشاط مطابق',premises_proof:'إثبات مقر على عنوان المكان'};
+  const need=d.required_checklist.concat(g?Object.keys(g.reviewer_items).filter(k=>g.reviewer_items[k]):[]);
+  p.querySelector('.checks').innerHTML=need.map(k=>`<label style="display:block;margin:4px 0"><input type="checkbox" class="ck" data-k="${k}" style="width:auto"> ${T[k]||k}</label>`).join('');
+  const crit=g?Object.entries(g.criteria).map(([k,v])=>`<div class="meta">${v.ok?'✔':'✘'} ${T[k]||k}</div>`).join(''):'';
+  const box=p.querySelector('.files');
+  box.innerHTML=(g?`<div class="meta">شروط الذهبي الآلية:</div>${crit}`:'')+'<div class="imgs"></div>';
+  // The signed links need the reviewer token, which an img tag cannot send: fetch each one, then show it as a blob.
+  const imgs=box.querySelector('.imgs');
+  for(const f of d.files){if(f.deleted)continue;
+   const r=await fetch(f.url,{headers:{Authorization:'Bearer '+api.token()}});
+   if(!r.ok){imgs.insertAdjacentHTML('beforeend','<div class="meta">تعذر فتح صورة.</div>');continue;}
+   const b=await r.blob();imgs.insertAdjacentHTML('beforeend',`<img src="${URL.createObjectURL(b)}" alt="" style="max-width:160px;border-radius:8px;margin:4px">`);}
+  return;}
+ const b=ev.target.closest('[data-d]');if(!b)return;const p=b.closest('[data-id]');
+ if(p.dataset.type==='kyc'){const ck={};p.querySelectorAll('.ck').forEach(c=>ck[c.dataset.k]=c.checked);
+  const body={decision:b.dataset.d,callback_result:p.querySelector('.cb').value,observed_id_number:p.querySelector('.idno').value||undefined,checklist:ck,reason_code:p.querySelector('.why').value||undefined};
+  try{await api.call('POST','/admin/kyc/'+p.dataset.id+'/decision',body);load();}catch(x){alert(x.data?.message||x.message);}return;}
+ const body={decision:b.dataset.d,reason:p.querySelector('.why').value||undefined};
  if(p.dataset.type==='claim')body.callback_result=p.querySelector('.cb').value;
  const path={claim:'claims',edit:'edits',review:'reviews',photo:'photos',report:'reports'}[p.dataset.type];
  try{await api.call('POST',`/admin/${path}/${p.dataset.id}/decision`,body);load();}catch(x){alert(x.data?.message||x.message);}};

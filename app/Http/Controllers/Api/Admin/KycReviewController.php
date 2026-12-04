@@ -48,6 +48,9 @@ class KycReviewController extends Controller
             'checklist.face_matches' => ['nullable', 'boolean'], 'checklist.id_valid' => ['nullable', 'boolean'],
             'checklist.no_tampering' => ['nullable', 'boolean'], 'checklist.names_match' => ['nullable', 'boolean'],
             'checklist.place_matches' => ['nullable', 'boolean'],
+            // Gold criteria the reviewer answers (each one is its own switch in config('dalil.gold.criteria')).
+            'checklist.commercial_register' => ['nullable', 'boolean'],
+            'checklist.premises_proof' => ['nullable', 'boolean'],
             // Read off the card by the reviewer. Hashed and compared with the owner's entry, then dropped.
             'observed_id_number' => ['nullable', 'string', 'max:40'],
         ]);

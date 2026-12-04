@@ -843,7 +843,8 @@ class KycTest extends TestCase
         $this->assertSame('verified', $p->fresh()->badgeLevel());
         $this->assertSame('verified', $this->getJson("/api/places/{$p->id}")->json('data.badge'));
 
-        // a gold request is refused until the criteria are approved
+        // a gold request is refused while the gold switch is off
+        config(['dalil.gold.open' => false]);
         [$o2, $p2] = $this->ownerWithPlace();
         $this->actingAs($o2, 'sanctum')->postJson('/api/kyc/submissions', ['place_id' => $p2->id, 'tier' => 'gold', 'consent' => true, 'consent_version' => 'test-consent-v0'])->assertStatus(422);
 
