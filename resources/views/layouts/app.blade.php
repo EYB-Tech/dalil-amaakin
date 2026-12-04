@@ -6,6 +6,15 @@
     <title>@yield('title', 'دليل الأماكن')</title>
     <meta name="description" content="@yield('description', 'اعرف أقرب الأماكن لك: مطاعم وصيدليات وخدمات، بالمسافة والعنوان ورقم الهاتف.')">
     <link rel="canonical" href="{{ url()->current() }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="دليل الأماكن">
+    <meta property="og:title" content="@yield('title', 'دليل الأماكن')">
+    <meta property="og:description" content="@yield('description', 'اعرف أقرب الأماكن لك: مطاعم وصيدليات وخدمات، بالمسافة والعنوان ورقم الهاتف.')">
+    <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:locale" content="ar_EG">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="@yield('title', 'دليل الأماكن')">
+    <meta name="twitter:description" content="@yield('description', 'اعرف أقرب الأماكن لك: مطاعم وصيدليات وخدمات، بالمسافة والعنوان ورقم الهاتف.')">
     <meta name="theme-color" content="#0f766e">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">

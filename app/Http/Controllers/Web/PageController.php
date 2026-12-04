@@ -124,6 +124,11 @@ class PageController extends Controller
         return response($xml.'</urlset>', 200, ['Content-Type' => 'application/xml']);
     }
 
+    public function robots(): Response
+    {
+        return response("User-agent: *\nDisallow:\nSitemap: ".url('/sitemap.xml')."\n", 200, ['Content-Type' => 'text/plain']);
+    }
+
     public function offline()
     {
         return view('pages.offline');

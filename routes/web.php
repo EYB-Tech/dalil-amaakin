@@ -10,6 +10,7 @@ Route::get('/g/{governorate:slug}', [PageController::class, 'governorate']);
 Route::get('/g/{governorate:slug}/{area}', [PageController::class, 'area']);
 Route::get('/places/{place}', [PageController::class, 'place'])->whereNumber('place');
 Route::get('/sitemap.xml', [PageController::class, 'sitemap']);
+Route::get('/robots.txt', [PageController::class, 'robots']);
 Route::get('/offline', [PageController::class, 'offline']);
 Route::view('/owner', 'pages.owner');
 Route::view('/owner/pin/{place}', 'pages.pin')->whereNumber('place');
