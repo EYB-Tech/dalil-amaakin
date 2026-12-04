@@ -64,11 +64,16 @@ return new class extends Migration
 
     public function down(): void
     {
+        // Constraints first: MySQL will not drop a column that a CHECK still uses.
+        DB::statement("DELETE FROM featured_grants WHERE kind = 'coupon'");
         EnumCheck::dropCheck('featured_grants', 'coupon_has_redemption');
+        EnumCheck::dropCheck('featured_grants', 'kind_check');
         Schema::table('featured_grants', function (Blueprint $table) {
             $table->dropConstrainedForeignId('coupon_redemption_id');
         });
-        DB::statement("DELETE FROM featured_grants WHERE kind = 'coupon'");
+        EnumCheck::check('featured_grants', 'kind_check', "kind IN ('trial', 'paid')");
+
+        EnumCheck::dropCheck('invoices', 'coupon_math');
         Schema::table('invoices', function (Blueprint $table) {
             $table->dropConstrainedForeignId('coupon_id');
             $table->dropColumn(['list_amount_minor', 'discount_minor']);
