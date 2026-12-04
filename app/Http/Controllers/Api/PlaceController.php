@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Enums\ClaimStatus;
+use App\Enums\PlaceSource;
+use App\Enums\PlaceStatus;
+use App\Http\Controllers\Controller;
+use App\Models\Area;
+use App\Models\Category;
+use App\Models\Claim;
+use App\Models\Governorate;
+use App\Models\Place;
+use App\Models\Report;
+use App\Services\AuditLogger;
+use App\Services\NearbyService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class PlaceController extends Controller
+{
+    public static function present(Place $p): array
+    {
+        return [
+            'id' => $p->id, 'name' => $p->name, 'category_id' => $p->category_id, 'governorate_id' => $p->governorate_id,
+            'area_id' => $p->area_id, 'address_text' => $p->address_text,
+            'latitude' => $p->latitude, 'longitude' => $p->longitude, 'location_status' => $p->location_status->value,
+            'phone' => $p->phone, 'whatsapp' => $p->whatsapp, 'website' => $p->website,
+            'verified' => $p->verified_until !== null && $p->verified_until->isFuture(),
+            'claimed' => $p->claimed_business_account_id !== null,
+        ];
+    }
+
+    public function nearby(Request $request, NearbyService $nearby): JsonResponse
+    {
+        $v = $request->validate([
+            'lat' => ['required', 'numeric', 'between:-90,90'], 'lng' => ['required', 'numeric', 'between:-180,180'],
+            'radius' => ['nullable', 'integer', 'min:100', 'max:'.NearbyService::MAX_RADIUS],
+            'category' => ['nullable', 'integer', 'exists:categories,id'], 'accuracy' => ['nullable', 'numeric', 'min:0'],
+        ]);
+
+        $res = $nearby->find((float) $v['lat'], (float) $v['lng'], (int) ($v['radius'] ?? NearbyService::DEFAULT_RADIUS), $v['category'] ?? null);
+
+        return response()->json($res + [
+            // Poor GPS (inside a mall or building): tell the client to show the area picker and show the accuracy.
+            'accuracy_m' => isset($v['accuracy']) ? (int) round($v['accuracy']) : null,
+            'accuracy_warning' => isset($v['accuracy']) && $v['accuracy'] > 100,
+        ]);
+    }
+
+    public function index(Request $request): JsonResponse
+    {
+        $v = $request->validate(['area' => ['nullable', 'integer'], 'category' => ['nullable', 'integer'], 'q' => ['nullable', 'string', 'max:100'],
+            'governorate' => ['nullable', 'integer']]);
+
+        $q = Place::query()->where('status', PlaceStatus::Published)
+            ->whereIn('governorate_id', Governorate::where('is_active', true)->select('id'));
+        foreach (['area' => 'area_id', 'category' => 'category_id', 'governorate' => 'governorate_id'] as $in => $col) {
+            if (! empty($v[$in])) {
+                $q->where($col, $v[$in]);
+            }
+        }
+        if (! empty($v['q'])) {
+            $like = '%'.addcslashes($v['q'], '%_\\').'%';
+            $q->where(fn ($w) => $w->where('name', 'ilike', $like)->orWhere('address_text', 'ilike', $like));
+        }
+
+        return response()->json(['data' => $q->orderBy('name')->limit(60)->get()->map(fn ($p) => self::present($p))->all()]);
+    }
+
+    public function show(Place $place): JsonResponse
+    {
+        abort_unless($place->status === PlaceStatus::Published, 404);
+
+        return response()->json(['data' => self::present($place)]);
+    }
+
+    public function areas(): JsonResponse
+    {
+        $active = Governorate::where('is_active', true)->get(['id', 'slug', 'name_ar', 'name_en']);
+
+        return response()->json(['governorates' => $active,
+            'areas' => Area::whereIn('governorate_id', $active->pluck('id'))->orderBy('name_ar')->get(['id', 'governorate_id', 'slug', 'name_ar', 'name_en'])]);
+    }
+
+    public function categories(): JsonResponse
+    {
+        return response()->json(['data' => Category::orderBy('sort_order')->get(['id', 'slug', 'name_ar', 'name_en'])]);
+    }
+
+    /** Owner adds a place that is not listed yet. It stays pending, with a pending claim, until a reviewer approves. */
+    public function store(Request $request, AuditLogger $audit): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user->role->canOwnPlaces() && $user->businessAccount, 403, 'Only business owners can add places.');
+        $v = $request->validate([
+            'name' => ['required', 'string', 'min:2', 'max:200'], 'category_id' => ['required', 'exists:categories,id'],
+            'governorate_id' => ['required', 'exists:governorates,id'], 'area_id' => ['nullable', 'exists:areas,id'],
+            'address_text' => ['nullable', 'string', 'max:500'],
+            'phone' => ['required', 'string', 'max:30'], 'whatsapp' => ['nullable', 'string', 'max:30'], 'website' => ['nullable', 'url', 'max:255'],
+        ]);
+
+        $place = DB::transaction(function () use ($v, $user, $audit) {
+            $place = Place::create($v + ['status' => PlaceStatus::Pending, 'source' => PlaceSource::Owner]);
+            Claim::create(['place_id' => $place->id, 'business_account_id' => $user->businessAccount->id, 'status' => ClaimStatus::Pending,
+                'evidence_note' => 'Added by owner']);
+            $audit->record('place.created', $user, $place, null, ['name' => $place->name]);
+
+            return $place;
+        });
+
+        return response()->json(['data' => self::present($place->refresh())], 201);
+    }
+
+    public function report(Request $request, Place $place): JsonResponse
+    {
+        $v = $request->validate(['reason' => ['required', 'string', 'min:3', 'max:500']]);
+        Report::create(['place_id' => $place->id, 'reporter_id' => $request->user('sanctum')?->id, 'reason' => $v['reason']]);
+
+        return response()->json(['message' => 'Report received.'], 201);
+    }
+}

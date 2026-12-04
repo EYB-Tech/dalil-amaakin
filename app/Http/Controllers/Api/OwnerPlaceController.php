@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Enums\ClaimStatus;
+use App\Enums\PlaceStatus;
+use App\Http\Controllers\Controller;
+use App\Models\Claim;
+use App\Models\Place;
+use App\Services\AuditLogger;
+use App\Services\PlaceEditService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+
+class OwnerPlaceController extends Controller
+{
+    public function claim(Request $request, Place $place, AuditLogger $audit): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user->role->canOwnPlaces() && $user->businessAccount, 403, 'Only business owners can claim places.');
+        abort_unless($place->status === PlaceStatus::Published, 404);
+        $v = $request->validate(['evidence_note' => ['nullable', 'string', 'max:1000']]);
+
+        if ($place->claimed_business_account_id !== null) {
+            throw ValidationException::withMessages(['place' => 'This place already has an approved owner. Use the report button if this is a mistake.']);
+        }
+        $dup = Claim::where('place_id', $place->id)->where('business_account_id', $user->businessAccount->id)->whereIn('status', ['pending', 'approved'])->exists();
+        if ($dup) {
+            throw ValidationException::withMessages(['place' => 'You already have an open claim on this place.']);
+        }
+
+        $claim = Claim::create(['place_id' => $place->id, 'business_account_id' => $user->businessAccount->id,
+            'status' => ClaimStatus::Pending, 'evidence_note' => $v['evidence_note'] ?? null]);
+        $audit->record('claim.requested', $user, $place, null, ['claim_id' => $claim->id]);
+
+        return response()->json(['id' => $claim->id, 'status' => 'pending'], 201);
+    }
+
+    /** Name, phone and location changes never apply directly: they become pending edits. */
+    public function update(Request $request, Place $place, PlaceEditService $edits, AuditLogger $audit): JsonResponse
+    {
+        abort_unless($edits->ownsPlace($request->user(), $place), 403, 'You do not own this place.');
+        $v = $request->validate([
+            'name' => ['sometimes', 'string', 'min:2', 'max:200'], 'phone' => ['sometimes', 'string', 'max:30'],
+            'address_text' => ['sometimes', 'nullable', 'string', 'max:500'], 'whatsapp' => ['sometimes', 'nullable', 'string', 'max:30'],
+            'website' => ['sometimes', 'nullable', 'url', 'max:255'],
+        ]);
+
+        $pending = [];
+        foreach ($v as $field => $value) {
+            if ($value === $place->getAttribute($field)) {
+                continue;
+            }
+            if (in_array($field, PlaceEditService::REVIEWED_FIELDS, true)) {
+                $pending[] = $edits->propose($place, $request->user(), $field, $value)->id;
+            } else {
+                $audit->record('place.updated', $request->user(), $place, [$field => $place->getAttribute($field)], [$field => $value]);
+                $place->update([$field => $value]);
+            }
+        }
+
+        return response()->json(['pending_edit_ids' => $pending], $pending ? 202 : 200);
+    }
+
+    public function pin(Request $request, Place $place, PlaceEditService $edits): JsonResponse
+    {
+        abort_unless($edits->ownsPlace($request->user(), $place), 403, 'You do not own this place.');
+        $v = $request->validate(['latitude' => ['required', 'numeric', 'between:-90,90'], 'longitude' => ['required', 'numeric', 'between:-180,180']]);
+
+        $r = $edits->proposePin($place, $request->user(), (float) $v['latitude'], (float) $v['longitude']);
+
+        return response()->json(['edit_id' => $r['edit']->id, 'status' => 'pending', 'drift_m' => $r['drift_m'],
+            'needs_review' => $place->fresh()->location_status->value === 'needs_review'], 202);
+    }
+}

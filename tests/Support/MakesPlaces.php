@@ -6,6 +6,7 @@ use App\Models\BusinessAccount;
 use App\Models\Category;
 use App\Models\Governorate;
 use App\Models\User;
+use App\Support\Geo;
 use Database\Seeders\CategorySeeder;
 use Database\Seeders\GovernorateSeeder;
 use Illuminate\Database\QueryException;
@@ -54,5 +55,19 @@ trait MakesPlaces
             return;
         }
         $this->fail('The database accepted a statement that should have been rejected.');
+    }
+
+    protected function requirePostgis(): void
+    {
+        if (Geo::driver() !== 'postgis') {
+            $this->markTestSkipped('PostGIS-only test (running in plain-PostgreSQL "cells" mode).');
+        }
+    }
+
+    protected function requireCells(): void
+    {
+        if (Geo::driver() !== 'cells') {
+            $this->markTestSkipped('Cells-mode test (running with PostGIS).');
+        }
     }
 }

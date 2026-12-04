@@ -1,14 +1,15 @@
 <?php
 
+use App\Support\Geo;
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
     public function up(): void
     {
-        // Needs a role allowed to CREATE EXTENSION (superuser, or a trusted-extension grant on managed hosts).
-        DB::statement('CREATE EXTENSION IF NOT EXISTS postgis');
+        // Optional. On shared hosting without PostGIS (or without CREATE EXTENSION rights) the app falls back
+        // to the plain-PostgreSQL "cells" layout and this migration still succeeds.
+        Geo::tryEnablePostgis();
     }
 
     public function down(): void

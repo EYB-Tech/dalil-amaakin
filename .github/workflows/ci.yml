@@ -7,10 +7,23 @@ on:
 
 jobs:
   test:
+    name: test (${{ matrix.mode }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Full mode: PostGIS available.
+          - mode: postgis
+            image: postgis/postgis:16-3.5
+            driver: auto
+          # Shared-hosting mode: stock PostgreSQL, no PostGIS files installed at all.
+          - mode: cells-no-postgis
+            image: postgres:16
+            driver: cells
     services:
       postgres:
-        image: postgis/postgis:16-3.5
+        image: ${{ matrix.image }}
         env:
           POSTGRES_USER: postgres
           POSTGRES_HOST_AUTH_METHOD: trust
@@ -28,6 +41,7 @@ jobs:
       DB_DATABASE: dalil_test
       DB_USERNAME: postgres
       DB_PASSWORD: ''
+      DALIL_GEO_DRIVER: ${{ matrix.driver }}
       KYC_HMAC_KEY: ci-only-hmac-key-0123456789abcdef0123456789
     steps:
       - uses: actions/checkout@v4
@@ -57,8 +71,8 @@ jobs:
           php artisan migrate --force
           php artisan db:seed --force
 
-      - name: PostGIS version
-        run: psql -h 127.0.0.1 -U postgres -d dalil_test -c "select postgis_full_version()"
+      - name: Geo mode in the database
+        run: psql -h 127.0.0.1 -U postgres -d dalil_test -Atc "select 'postgis extensions installed: ' || count(*) from pg_extension where extname = 'postgis'"
 
       - name: Tests
         run: php artisan test

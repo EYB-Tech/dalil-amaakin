@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Http\Controllers\Api\Admin;
+
+use App\Enums\CallbackResult;
+use App\Http\Controllers\Controller;
+use App\Models\BusinessAccount;
+use App\Models\Claim;
+use App\Models\PlaceEdit;
+use App\Services\ClaimService;
+use App\Services\PlaceEditService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class ReviewQueueController extends Controller
+{
+    /** Oldest first. Claims and edits in one list. */
+    public function index(): JsonResponse
+    {
+        $claims = Claim::with([])->where('claims.status', 'pending')
+            ->join('places', 'places.id', '=', 'claims.place_id')->join('business_accounts', 'business_accounts.id', '=', 'claims.business_account_id')
+            ->select('claims.id', 'claims.created_at', 'claims.evidence_note', 'places.id as place_id', 'places.name as place_name', 'places.phone as place_phone', 'business_accounts.display_name')
+            ->get()->map(fn ($c) => ['type' => 'claim'] + $c->toArray());
+        $edits = PlaceEdit::where('place_edits.status', 'pending')->join('places', 'places.id', '=', 'place_edits.place_id')
+            ->select('place_edits.id', 'place_edits.created_at', 'place_edits.field', 'place_edits.old_value', 'place_edits.new_value', 'places.id as place_id', 'places.name as place_name')
+            ->get()->map(fn ($e) => ['type' => 'edit'] + $e->toArray());
+
+        return response()->json(['data' => $claims->concat($edits)->sortBy('created_at')->values()->all()]);
+    }
+
+    public function claim(Request $request, Claim $claim, ClaimService $svc): JsonResponse
+    {
+        $v = $request->validate([
+            'decision' => ['required', Rule::in(['approve', 'reject', 'revoke'])],
+            'callback_result' => ['required', Rule::in(CallbackResult::values())], 'reason' => ['nullable', 'string', 'max:1000'],
+        ]);
+        abort_if(in_array($v['decision'], ['reject', 'revoke'], true) && blank($v['reason'] ?? null), 422, 'A reason is required.');
+
+        $c = $svc->decide($claim, $request->user(), $v['decision'], CallbackResult::from($v['callback_result']), $v['reason'] ?? null);
+
+        return response()->json(['id' => $c->id, 'status' => $c->status->value]);
+    }
+
+    public function edit(Request $request, PlaceEdit $edit, PlaceEditService $svc): JsonResponse
+    {
+        $v = $request->validate(['decision' => ['required', Rule::in(['approve', 'reject'])], 'reason' => ['nullable', 'string', 'max:1000']]);
+        abort_if($v['decision'] === 'reject' && blank($v['reason'] ?? null), 422, 'A reason is required.');
+
+        $ownerUser = BusinessAccount::whereKey($edit->place->claimed_business_account_id)->value('user_id');
+        abort_if($ownerUser === $request->user()->id, 403, 'You cannot review edits to a place you own.');
+
+        $e = $svc->decide($edit, $request->user(), $v['decision'] === 'approve', $v['reason'] ?? null);
+
+        return response()->json(['id' => $e->id, 'status' => $e->status->value]);
+    }
+}

@@ -24,6 +24,8 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(5)->by(mb_strtolower((string) $r->input('login')).'|'.$r->ip()),
             Limit::perMinute(30)->by($r->ip()),
         ]);
+        RateLimiter::for('nearby', fn (Request $r) => Limit::perMinute(60)->by($r->ip()));
+        RateLimiter::for('reports', fn (Request $r) => Limit::perHour(20)->by($r->ip()));
         RateLimiter::for('register', fn (Request $r) => Limit::perHour(10)->by($r->ip()));
 
         // Ability names the later phases will use. Roles come from the database on every request.

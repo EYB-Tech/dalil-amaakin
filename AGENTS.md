@@ -12,8 +12,9 @@ Product spec: the PRD (Arabic), kept in the Slack thread for `#dalil-amaakin`. P
 - Legal text (consent, retention, registration duties under PDPL 151/2020) is not written here. It needs a lawyer.
 
 ## Database rules
-- `places.location` is a generated `geography(Point, 4326)` column derived from `latitude` and `longitude` (decimal 10,7). Never write it directly.
-- Nearby search shape: filter with `ST_DWithin(location, point, metres)` plus `status = 'published' AND location_status = 'pinned'`, then order by `ST_Distance`. This matches the partial index `places_nearby_gist`. `tests/Feature/Database/NearbyQueryPlanTest.php` fails if the plan stops using it.
+- Two geo modes (`docs/geo-drivers.md`): `postgis` (generated `places.location` geography + GiST) and `cells` (generated `cell_x`/`cell_y` + btree, no extension). Never write the generated columns. Never assume PostGIS in app code: go through `App\Services\NearbyService` and `App\Support\Geo`.
+- Nearby queries must keep the predicates `status = 'published' AND location_status = 'pinned'` so they match the partial indexes. `NearbyQueryPlanTest` fails if the plan stops using the index, in both modes.
+- Tests must pass in both modes: `DB_DATABASE=<db without postgis> DALIL_GEO_DRIVER=cells php artisan test`.
 - Enum-like columns are `varchar` with a `CHECK` constraint built from the PHP enum (`App\Support\EnumCheck`). Add a value in the enum and in a new migration that replaces the constraint.
 - Timestamps are `timestamptz` in UTC. Opening hours are Africa/Cairo wall-clock (`config('dalil.timezone')`). Weekdays are ISO-8601 (1 = Monday).
 - Migrations must be reversible. CI runs fresh, full rollback, then migrate again.
