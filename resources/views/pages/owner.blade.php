@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'صاحب مكان - دليل الأماكن')
 @section('content')
-@push('head')<style>#mine .card,#found .card{flex-direction:column;align-items:stretch}.stats{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.stat{display:inline-flex;flex-direction:column;align-items:center;white-space:nowrap;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:6px 14px}.stat b{font-size:18px}</style>@endpush
+@push('head')<style>#mine .card,#found .card{flex-direction:column;align-items:stretch}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.stat{display:flex;flex-direction:column;align-items:center;justify-content:center;white-space:nowrap;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:6px 4px;margin:0}.stat b{font-size:18px}#mine .actions,#found .actions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#mine .actions .btn,#found .actions .btn{justify-content:center;text-align:center;white-space:nowrap;padding-inline:4px}@media(max-width:640px){.stats,#mine .actions,#found .actions{grid-template-columns:repeat(2,1fr)}}</style>@endpush
 <h1>لصاحب مكان</h1>
 <section class="panel" id="auth">
     <label>الإيميل أو الموبايل</label><input id="login" autocomplete="username" dir="ltr">
@@ -12,7 +12,7 @@
 <div id="app" class="hidden">
     <section class="panel"><h2 style="margin-top:0">أماكني</h2><div id="mine"></div></section>
     <section class="panel"><h2 style="margin-top:0">هذا مكاني</h2>
-        <p class="meta" style="margin-top:0">دوّر على اسم مكانك. بعد طلب الملكية، المراجع هيتصل بالرقم المنشور للمكان للتأكيد قبل الاعتماد.</p>
+        <p class="meta" style="margin-top:0">ابحث عن اسم مكانك. بعد طلب الملكية، سيتصل المراجع بالرقم المنشور للمكان للتأكيد قبل الاعتماد.</p>
         <input id="q" placeholder="اسم المكان"><div id="found" style="margin-top:10px"></div></section>
     <div class="actions"><button class="btn ghost small" id="logout">خروج</button></div>
 </div>
@@ -23,7 +23,7 @@
 const $=(i)=>document.getElementById(i),e=api.esc;
 async function load(){
   try{const d=await api.call('GET','/me/places');$('auth').classList.add('hidden');$('app').classList.remove('hidden');
-    $('mine').innerHTML=(d.places.map(p=>`<div class="card"><div><h3>${e(p.name)}</h3><div class="meta">${p.location_status==='pinned'?'الموقع مثبّت':p.location_status==='needs_review'?'الموقع في المراجعة':'الموقع غير مثبّت بعد'}</div><div class="meta stats">آخر 30 يوم: <span class="stat"><b>${p.stats.view.last_30_days}</b>مشاهدات</span><span class="stat"><b>${p.stats.call.last_30_days}</b>اتصالات</span><span class="stat"><b>${p.stats.whatsapp.last_30_days}</b>واتساب</span><span class="stat"><b>${p.stats.directions.last_30_days}</b>اتجاهات</span></div></div><div class="actions" style="margin:0"><a class="btn primary small" href="/owner/pin/${p.id}">ثبّت الموقع</a><a class="btn ghost small" href="/owner/hours/${p.id}">مواعيد العمل</a><a class="btn ghost small" href="/owner/reviews/${p.id}">التقييمات</a><a class="btn ghost small" href="/owner/verify/${p.id}">وثّق المكان</a></div></div>`).join('')
+    $('mine').innerHTML=(d.places.map(p=>`<div class="card"><div><h3>${e(p.name)}</h3><div class="meta">${p.location_status==='pinned'?'الموقع مثبّت':p.location_status==='needs_review'?'الموقع في المراجعة':'الموقع غير مثبّت بعد'}</div><div class="meta">آخر 30 يوم:</div><div class="stats"><span class="stat"><b>${p.stats.view.last_30_days}</b>مشاهدات</span><span class="stat"><b>${p.stats.call.last_30_days}</b>اتصالات</span><span class="stat"><b>${p.stats.whatsapp.last_30_days}</b>واتساب</span><span class="stat"><b>${p.stats.directions.last_30_days}</b>اتجاهات</span></div></div><div class="actions" style="margin:0"><a class="btn primary small" href="/owner/pin/${p.id}">ثبّت الموقع</a><a class="btn ghost small" href="/owner/hours/${p.id}">مواعيد العمل</a><a class="btn ghost small" href="/owner/reviews/${p.id}">التقييمات</a><a class="btn ghost small" href="/owner/verify/${p.id}">وثّق المكان</a></div></div>`).join('')
       +d.claims.filter(c=>c.status==='pending').map(c=>`<div class="card"><div><h3>${e(c.place_name)}</h3><div class="meta">طلب الملكية في انتظار مكالمة التأكيد</div></div></div>`).join(''))||'<div class="meta">لا توجد أماكن لديك بعد.</div>';
   }catch(x){if(x.status===401||x.status===403){api.logout();$('auth').classList.remove('hidden');$('app').classList.add('hidden');}}
 }
