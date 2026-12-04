@@ -1,6 +1,6 @@
 // Caches the app shell only. API responses and visitor locations are never cached.
-const SHELL = 'dalil-shell-v1';
-const ASSETS = ['/offline', '/css/app.css', '/js/nearby.js', '/icons/icon.svg'];
+const SHELL = 'dalil-shell-v2';
+const ASSETS = ['/offline', '/css/app.css', '/js/nearby.js', '/js/badge.js', '/icons/icon.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));

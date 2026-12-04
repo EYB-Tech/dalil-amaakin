@@ -24,6 +24,7 @@
 <main class="wrap">@yield('content')</main>
 <footer class="foot">بيانات تجريبية في هذه النسخة. دليل الأماكن</footer>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');</script>
+<script src="/js/badge.js"></script>
 @stack('scripts')
 </body>
 </html>

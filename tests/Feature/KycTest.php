@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\UserRole;
 use App\Models\AuditLog;
 use App\Models\BusinessAccount;
+use App\Models\Category;
 use App\Models\FileAccessLog;
 use App\Models\KycFile;
 use App\Models\KycSubmission;
@@ -780,6 +781,31 @@ class KycTest extends TestCase
         $this->assertSame(1, AuditLog::where('action', 'kyc.purge_failed')->count());
         $this->assertNull(KycSubmission::findOrFail($sid)->files_deleted_at);
         $this->assertNull(KycFile::firstOrFail()->deleted_at);
+    }
+
+    public function test_badge_is_an_accessible_icon_everywhere_a_place_shows(): void
+    {
+        [$o, $p, $sid, $token] = $this->verifiedPlace();
+        [$o2, $p2] = $this->ownerWithPlace(['name' => 'تجريبي بدون شارة']);
+
+        $page = $this->get("/places/{$p->id}")->assertOk();
+        $page->assertSee('class="vbadge"', false)->assertSee('aria-label="موثّق - Verified"', false)->assertSee('title="موثّق"', false)
+            ->assertSee('نشاط موثّق الهوية والسجل')->assertDontSee('class="badge"', false);
+        $this->get("/places/{$p2->id}")->assertDontSee('class="vbadge"', false);
+
+        // list card
+        $cat = Category::find($p->category_id)->slug;
+        $this->get("/c/{$cat}")->assertOk()->assertSee('class="vbadge"', false);
+
+        // the nearby script builds the same icon, the queue flags places with a valid badge
+        $this->assertStringContainsString('verifiedBadge()', file_get_contents(public_path('js/nearby.js')));
+        $this->assertStringContainsString('vbadge', file_get_contents(public_path('js/badge.js')));
+        $this->assertStringContainsString('--verified', file_get_contents(public_path('css/app.css')));
+        $this->bearer($token)->getJson('/api/admin/queue')->assertOk();
+        $r = $this->actingAs($o, 'sanctum')->patchJson("/api/places/{$p->id}", ['name' => 'تجريبي اسم جديد'])->assertStatus(202);
+        $row = collect($this->bearer($token)->getJson('/api/admin/queue')->json('data'))->firstWhere('type', 'edit');
+        $this->assertTrue($row['place_verified']);
+        $this->assertArrayNotHasKey('verified_until', $row);
     }
 
     public function test_the_scheduler_has_the_kyc_jobs(): void
