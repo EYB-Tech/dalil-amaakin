@@ -4,12 +4,29 @@ namespace App\Models;
 
 use App\Enums\InvoiceStatus;
 use App\Enums\PaymentMethod;
+use App\Support\AppendOnlyViolation;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Invoice extends Model
 {
     protected $guarded = ['id'];
+
+    /** Columns that are fixed when the invoice is created. Only the status and its payment or void fields move. */
+    private const FROZEN = ['business_account_id', 'place_id', 'coupon_id', 'amount_minor', 'list_amount_minor', 'discount_minor', 'currency',
+        'description', 'issued_by', 'issued_at', 'due_date'];
+
+    protected static function booted(): void
+    {
+        static::updating(function (Invoice $invoice) {
+            foreach (self::FROZEN as $col) {
+                if ($invoice->isDirty($col)) {
+                    throw new AppendOnlyViolation("An invoice cannot be edited after it is issued ({$col}). Void it and issue a new one.");
+                }
+            }
+        });
+        static::deleting(fn () => throw new AppendOnlyViolation('An invoice cannot be deleted. Void it instead.'));
+    }
 
     protected function casts(): array
     {
@@ -48,6 +65,9 @@ class Invoice extends Model
             'place_id' => $this->place_id,
             'amount' => number_format($this->amount_minor / 100, 2, '.', ''),
             'amount_minor' => (int) $this->amount_minor,
+            'list_amount_minor' => $this->list_amount_minor === null ? null : (int) $this->list_amount_minor,
+            'discount_minor' => $this->discount_minor === null ? null : (int) $this->discount_minor,
+            'coupon_id' => $this->coupon_id,
             'currency' => $this->currency,
             'description' => $this->description,
             'status' => $this->status->value,

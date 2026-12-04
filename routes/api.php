@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\Admin\CouponController;
 use App\Http\Controllers\Api\Admin\FeaturedController;
 use App\Http\Controllers\Api\Admin\InvoiceController;
 use App\Http\Controllers\Api\Admin\KycReviewController;
@@ -80,6 +81,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('featured', [FeaturedController::class, 'index']);
         Route::post('featured', [FeaturedController::class, 'store']);
         Route::post('featured/{grant}/cancel', [FeaturedController::class, 'cancel'])->whereNumber('grant');
+        Route::get('coupons', [CouponController::class, 'index']);
+        Route::post('coupons', [CouponController::class, 'store']);
+        Route::post('coupons/redeem', [CouponController::class, 'redeem'])->middleware('throttle:60,1');
+        Route::post('coupons/{coupon}/enable', [CouponController::class, 'enable'])->whereNumber('coupon');
+        Route::post('coupons/{coupon}/disable', [CouponController::class, 'disable'])->whereNumber('coupon');
+        Route::get('coupons/{coupon}/redemptions', [CouponController::class, 'redemptions'])->whereNumber('coupon');
         Route::get('billing/accounts', [InvoiceController::class, 'accounts']);
         Route::post('invoices', [InvoiceController::class, 'store']);
         Route::post('invoices/{invoice}/paid', [InvoiceController::class, 'paid'])->whereNumber('invoice');

@@ -74,9 +74,9 @@ final class FeaturedService
     }
 
     /** Grants a place can be given. An admin acts, the grant is audited. */
-    public function grant(User $admin, Place $place, FeaturedKind $kind, ?int $days, ?Invoice $invoice): FeaturedGrant
+    public function grant(User $admin, Place $place, FeaturedKind $kind, ?int $days, ?Invoice $invoice, ?int $redemptionId = null): FeaturedGrant
     {
-        return DB::transaction(function () use ($admin, $place, $kind, $days, $invoice) {
+        return DB::transaction(function () use ($admin, $place, $kind, $days, $invoice, $redemptionId) {
             // Lock the place row so two admins cannot create overlapping grants.
             $locked = Place::whereKey($place->id)->lockForUpdate()->firstOrFail();
             $this->assertEligible($locked);
@@ -91,6 +91,10 @@ final class FeaturedService
                     $this->refuse('kind', 'This place already had its trial.');
                 }
                 $days ??= (int) $this->settings->get('trial_days');
+            } elseif ($kind === FeaturedKind::Coupon) {
+                if ($redemptionId === null || $days === null) {
+                    $this->refuse('coupon', 'A coupon grant needs its redemption and its length.');
+                }
             } else {
                 $this->assertInvoice($locked, $invoice);
                 $days ??= (int) $this->settings->get('duration_days');
@@ -98,7 +102,8 @@ final class FeaturedService
 
             $grant = FeaturedGrant::create([
                 'place_id' => $locked->id, 'kind' => $kind, 'starts_at' => now(), 'ends_at' => now()->addDays($days),
-                'invoice_id' => $kind === FeaturedKind::Paid ? $invoice->id : null, 'created_by' => $admin->id,
+                'invoice_id' => $kind === FeaturedKind::Paid ? $invoice->id : null, 'coupon_redemption_id' => $kind === FeaturedKind::Coupon ? $redemptionId : null,
+                'created_by' => $admin->id,
             ]);
             $this->audit->record('featured.granted', $admin, $grant, null, $grant->toAdmin());
 

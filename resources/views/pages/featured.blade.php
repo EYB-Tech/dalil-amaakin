@@ -30,11 +30,12 @@
 @endsection
 @push('scripts')
 <script src="/js/api.js"></script>
+<script src="/js/admin-errors.js"></script>
 <script>
 const $=(i)=>document.getElementById(i),e=api.esc;
 const ST={active:'يعمل الآن',scheduled:'مجدول',expired:'منتهٍ',canceled:'ملغى'},KD={trial:'تجربة',paid:'مدفوع'};
 const dt=(s)=>{const d=new Date(s);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();};
-const err=(x)=>Object.values(x.data?.errors||{})[0]?.[0]||x.data?.message||'تعذر تنفيذ الإجراء.';
+const err=window.adminErr;
 async function load(){try{const s=await api.call('GET','/admin/featured/settings');$('auth').classList.add('hidden');$('app').classList.remove('hidden');fill(s.data);await list();
  }catch(x){if(x.status===401||x.status===403){api.logout();$('auth').classList.remove('hidden');$('auth-msg').textContent=x.status===403?'هذا الحساب ليس حساب أدمن.':'';}}}
 function fill(d){$('s-enabled').checked=!!d.enabled;$('s-price').value=(d.price_minor/100).toFixed(2);$('s-duration').value=d.duration_days;$('s-trial').value=d.trial_days;$('s-maxcat').value=d.max_category;$('s-maxnear').value=d.max_nearby;$('s-renew').value=d.renewal_notice_days;}

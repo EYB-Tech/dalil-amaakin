@@ -47,7 +47,7 @@ class FeaturedController extends Controller
     {
         $data = $request->validate([
             'place_id' => ['required', 'integer', 'exists:places,id'],
-            'kind' => ['required', Rule::in(FeaturedKind::values())],
+            'kind' => ['required', Rule::in([FeaturedKind::Trial->value, FeaturedKind::Paid->value])], // coupon grants come from a coupon redemption only
             // Per place: the trial length (or an override of the paid length) is the admin's call, bounded.
             'days' => ['nullable', 'integer', 'min:1', 'max:365'],
             'invoice_id' => ['nullable', 'integer', 'exists:invoices,id'],

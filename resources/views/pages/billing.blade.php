@@ -24,6 +24,7 @@
 @endsection
 @push('scripts')
 <script src="/js/api.js"></script>
+<script src="/js/admin-errors.js"></script>
 <script>
 const $=(i)=>document.getElementById(i),e=api.esc;
 const ST={issued:'صادرة',paid:'مدفوعة',void:'ملغاة'},PM={bank_transfer:'تحويل بنكي',cash:'نقدًا',other:'طريقة أخرى'};
@@ -47,11 +48,11 @@ $('acct').onchange=fillPlaces;$('filter').onchange=list;
 $('issue').onclick=async()=>{const n=Math.round(parseFloat(String($('amount').value).replace(',','.'))*100);
  if(!(n>0)){$('msg').textContent='اكتب مبلغًا صحيحًا.';return;}
  try{await api.call('POST','/admin/invoices',{business_account_id:+$('acct').value,place_id:$('place').value?+$('place').value:null,amount_minor:n,description:$('desc').value,due_date:$('due').value||null});
-  $('msg').textContent='تم إصدار الفاتورة.';$('amount').value='';$('desc').value='';await list();}catch(x){$('msg').textContent=Object.values(x.data?.errors||{})[0]?.[0]||x.data?.message||'تعذر إصدار الفاتورة.';}};
+  $('msg').textContent='تم إصدار الفاتورة.';$('amount').value='';$('desc').value='';await list();}catch(x){$('msg').textContent=adminErr(x);}};
 $('list').onclick=async(ev)=>{const b=ev.target.closest('[data-a]');if(!b)return;const p=b.closest('[data-id]'),id=p.dataset.id;
  try{if(b.dataset.a==='paid')await api.call('POST',`/admin/invoices/${id}/paid`,{payment_method:p.querySelector('.pm').value,payment_reference:p.querySelector('.ref').value||null});
   else await api.call('POST',`/admin/invoices/${id}/void`,{reason:p.querySelector('.why').value});await list();}
- catch(x){alert(Object.values(x.data?.errors||{})[0]?.[0]||x.data?.message||'تعذر تنفيذ الإجراء.');}};
+ catch(x){alert(adminErr(x));}};
 if(api.token())load();
 </script>
 @endpush
