@@ -187,6 +187,32 @@ class KycTest extends TestCase
         $this->assertSame(0, KycFile::count());
     }
 
+    public function test_consent_endpoint_fails_closed_and_serves_the_capture_limits(): void
+    {
+        [$owner] = $this->ownerWithPlace();
+        $this->getJson('/api/kyc/submissions/consent')->assertUnauthorized();
+        config(['dalil.kyc.consent_version' => 'test-consent-v0', 'dalil.kyc.consent_file' => null]);
+        $this->actingAs($owner, 'sanctum')->getJson('/api/kyc/submissions/consent')->assertStatus(503); // version but no text
+        $f = tempnam(sys_get_temp_dir(), 'consent');
+        file_put_contents($f, "placeholder text for the test only\n");
+        config(['dalil.kyc.consent_file' => $f]);
+        $this->actingAs($owner, 'sanctum')->getJson('/api/kyc/submissions/consent')->assertOk()
+            ->assertJsonPath('version', 'test-consent-v0')->assertJsonPath('text', 'placeholder text for the test only')
+            ->assertJsonPath('capture.min_sharpness', 60)->assertJsonPath('capture.min_width', 640);
+        config(['dalil.kyc.consent_version' => null]);
+        $this->actingAs($owner, 'sanctum')->getJson('/api/kyc/submissions/consent')->assertStatus(503); // text but no approved version
+        unlink($f);
+    }
+
+    public function test_capture_page_is_camera_only_and_never_asks_for_location(): void
+    {
+        $id = $this->insertPlace();
+        $this->get("/owner/verify/{$id}")->assertOk()->assertSee('/js/verify.js', false)->assertSee('/js/capture-quality.js', false);
+        $js = file_get_contents(public_path('js/verify.js'));
+        $this->assertStringContainsString('getUserMedia', $js);
+        $this->assertDoesNotMatchRegularExpression('/geolocation|latitude|longitude/i', $js);
+    }
+
     public function test_no_page_has_a_file_input(): void
     {
         $hits = [];

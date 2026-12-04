@@ -13,4 +13,5 @@ Route::get('/sitemap.xml', [PageController::class, 'sitemap']);
 Route::get('/offline', [PageController::class, 'offline']);
 Route::view('/owner', 'pages.owner');
 Route::view('/owner/pin/{place}', 'pages.pin')->whereNumber('place');
+Route::view('/owner/verify/{place}', 'pages.verify')->whereNumber('place');
 Route::view('/admin/queue', 'pages.queue');

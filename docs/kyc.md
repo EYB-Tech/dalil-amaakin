@@ -1,6 +1,6 @@
 # KYC and the verified badge (phase 2, backend)
 
-Everything below is API and scheduled jobs. The camera screen is not built yet.
+The capture screen is `/owner/verify/{place}` (camera only, no file input anywhere). The rest is API and scheduled jobs.
 
 ## Flow
 
@@ -49,3 +49,11 @@ Not covered: backups. Make sure backups of the `kyc` storage directory expire on
 ## Decisions taken here (change by config or say so)
 
 Retention 30 days, validity 365 days, SLA 48 working hours: the PRD's proposals, all in `config/dalil.php`.
+
+## Capture screen (phase 2b)
+
+`public/js/verify.js` + `public/js/capture-quality.js`. Flow: tier and consent (text served by `GET /api/kyc/submissions/consent` from `KYC_CONSENT_FILE`, version from `KYC_CONSENT_VERSION`; either missing is a 503 and the page says verification is not open) -> one live camera step per document -> numbers form -> done.
+
+On the device, before anything is sent: `getUserMedia` (rear camera for documents, front for the selfie), a live check every 450 ms (variance of the Laplacian on luma downscaled to 640 px, near-white pixel share as glare, minimum size). The shoot button stays off until the frame passes. The frame is drawn on a canvas, capped at 1600 px on the long side, sent as a JPEG data URL with the measured `capture_meta`. Limits come from the server (`capture` in the consent response), so there is one source. Glare is not checked on the selfie. The server still re-checks size, type and sharpness, and rejects the same image for two documents. The page never reads the visitor's location. If the camera is denied there is no file fallback by design.
+
+`node --test tests/js/capture-quality.test.cjs` covers the measurement functions.

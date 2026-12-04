@@ -32,6 +32,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('places/{place}/location', [OwnerPlaceController::class, 'pin'])->whereNumber('place');
 
     Route::prefix('kyc/submissions')->middleware(['role:owner', 'json-only'])->group(function () {
+        Route::get('consent', [KycController::class, 'consent']);
         Route::post('/', [KycController::class, 'store'])->middleware('throttle:kyc');
         Route::post('{submission}/files', [KycController::class, 'file'])->whereNumber('submission')->middleware('throttle:kyc-files');
         Route::post('{submission}/submit', [KycController::class, 'submit'])->whereNumber('submission')->middleware('throttle:kyc');

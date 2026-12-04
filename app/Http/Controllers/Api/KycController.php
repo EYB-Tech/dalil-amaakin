@@ -19,6 +19,20 @@ use Illuminate\Validation\Rule;
  */
 class KycController extends Controller
 {
+    /** The approved consent text and the capture limits the device must respect. Fails closed like start(). */
+    public function consent(): JsonResponse
+    {
+        $version = config('dalil.kyc.consent_version');
+        $file = config('dalil.kyc.consent_file');
+        $text = $file && is_readable($file) ? trim((string) file_get_contents($file)) : '';
+        abort_if(blank($version) || $text === '', 503, 'Verification is not open yet: no approved consent text is configured.');
+
+        return response()->json(['version' => $version, 'text' => $text, 'capture' => [
+            'min_sharpness' => config('dalil.kyc.min_sharpness'), 'min_width' => config('dalil.kyc.min_width'),
+            'min_height' => config('dalil.kyc.min_height'), 'max_bytes' => config('dalil.kyc.max_image_bytes'),
+        ]]);
+    }
+
     public function store(Request $request, KycSubmissionService $svc): JsonResponse
     {
         $v = $request->validate([

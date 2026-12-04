@@ -15,6 +15,10 @@ return [
         // without an approved consent version. See docs/kyc.md.
         'consent_version' => env('KYC_CONSENT_VERSION'),
 
+        // Path of the approved consent text (plain text, kept outside the repository and written by a lawyer). The capture
+        // page shows it as is. Empty or unreadable means the consent endpoint answers 503 like the rest of the API.
+        'consent_file' => env('KYC_CONSENT_FILE'),
+
         // Private disk for captured images. Files are encrypted with the application key before they are written.
         'disk' => env('KYC_DISK', 'kyc'),
 
