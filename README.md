@@ -1,12 +1,12 @@
 # Dalil Amaakin
 
-Nearest-place directory with owner claims and human-reviewed verification. Laravel + PostgreSQL/PostGIS.
+Nearest-place directory with owner claims and human-reviewed verification. Laravel + MySQL 8.
 
-Status: Phase 0 (foundation). No UI yet. See `AGENTS.md` for rules and commands, `docs/operations.md` for setup and key handling.
+Status: Phase 1 (places, nearby, claims, review queue, PWA shell). See `AGENTS.md` for rules and commands, `docs/operations.md` for setup and key handling.
 
 ## Requirements
-- PHP 8.3+ with `pdo_pgsql`
-- PostgreSQL 14+ with PostGIS 3. The database role that runs migrations must be able to `CREATE EXTENSION postgis` (or the extension must be created once by a superuser).
+- PHP 8.3+ with `pdo_mysql`
+- MySQL 8.0.16+ (production runs 8.0.46). No extensions and no SUPER privilege needed. See `docs/operations.md`.
 
 ## Quick start
 ```sh

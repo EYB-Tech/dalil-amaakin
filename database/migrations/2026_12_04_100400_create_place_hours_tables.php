@@ -19,7 +19,7 @@ return new class extends Migration
             $table->time('opens_at')->nullable();
             $table->time('closes_at')->nullable();
             $table->boolean('is_closed')->default(false);
-            $table->timestampsTz();
+            $table->timestamps();
             $table->unique(['place_id', 'weekday', 'slot']);
         });
         EnumCheck::check('place_hours', 'weekday_range', 'weekday BETWEEN 1 AND 7');
@@ -35,7 +35,7 @@ return new class extends Migration
             $table->time('closes_at')->nullable();
             $table->boolean('is_closed')->default(false);
             $table->string('note', 255)->nullable();
-            $table->timestampsTz();
+            $table->timestamps();
             $table->unique(['place_id', 'date', 'slot']);
         });
         EnumCheck::check('place_hour_exceptions', 'slot_range', 'slot BETWEEN 1 AND 2');

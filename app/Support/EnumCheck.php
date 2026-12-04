@@ -2,10 +2,12 @@
 
 namespace App\Support;
 
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Adds CHECK constraints so the database itself rejects values the app enums do not know.
+ * MySQL 8.0.16+ enforces CHECK constraints. These helpers add them, plus the generated "flag" columns that stand in
+ * for partial unique indexes (MySQL has none), plus append-only triggers.
  */
 final class EnumCheck
 {
@@ -22,20 +24,58 @@ final class EnumCheck
         DB::statement("ALTER TABLE {$table} ADD CONSTRAINT {$table}_{$name} CHECK ({$expression})");
     }
 
-    /** Make a table append-only: UPDATE, DELETE and TRUNCATE raise an error. */
-    public static function appendOnly(string $table): void
+    public static function dropCheck(string $table, string $name): void
     {
-        $fn = "{$table}_append_only";
-        DB::unprepared("
-            CREATE OR REPLACE FUNCTION {$fn}() RETURNS trigger AS \$\$
-            BEGIN
-                RAISE EXCEPTION '{$table} is append-only' USING ERRCODE = 'restrict_violation';
-            END;
-            \$\$ LANGUAGE plpgsql;
-            CREATE TRIGGER {$table}_no_update_delete BEFORE UPDATE OR DELETE ON {$table}
-                FOR EACH ROW EXECUTE FUNCTION {$fn}();
-            CREATE TRIGGER {$table}_no_truncate BEFORE TRUNCATE ON {$table}
-                FOR EACH STATEMENT EXECUTE FUNCTION {$fn}();
-        ");
+        DB::statement("ALTER TABLE {$table} DROP CHECK {$table}_{$name}");
+    }
+
+    /**
+     * A unique rule that only applies to some rows ("one approved claim per place"). The generated column is NULL for
+     * rows outside the rule, and NULLs never collide in a unique index.
+     */
+    public static function uniqueWhere(string $table, string $indexName, string $keyExpression, string $when, string $type = 'varchar(191)'): void
+    {
+        $col = $indexName.'_key';
+        DB::statement("ALTER TABLE {$table} ADD COLUMN {$col} {$type} GENERATED ALWAYS AS (CASE WHEN {$when} THEN {$keyExpression} END) VIRTUAL, ADD UNIQUE INDEX {$indexName} ({$col})");
+    }
+
+    public static function dropUniqueWhere(string $table, string $indexName): void
+    {
+        $col = $indexName.'_key';
+        DB::statement("ALTER TABLE {$table} DROP INDEX {$indexName}");
+        DB::statement("ALTER TABLE {$table} DROP COLUMN {$col}");
+    }
+
+    /**
+     * Database-level append-only: UPDATE and DELETE raise an error. OPTIONAL hardening on top of the app-layer guard
+     * (App\Models\Concerns\AppendOnly). Needs the TRIGGER privilege, and on a server with binary logging also SUPER or
+     * log_bin_trust_function_creators=1. Returns false (never throws) when the host refuses. Idempotent.
+     * MySQL does not fire triggers for TRUNCATE.
+     */
+    public static function tryAppendOnly(string $table): bool
+    {
+        try {
+            foreach (['update', 'delete'] as $op) {
+                $name = "{$table}_no_{$op}";
+                DB::unprepared("DROP TRIGGER IF EXISTS {$name}");
+                DB::unprepared('CREATE TRIGGER '.$name.' BEFORE '.strtoupper($op)." ON {$table} FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '{$table} is append-only'");
+            }
+        } catch (QueryException $e) {
+            self::dropAppendOnly($table);
+
+            return false;
+        }
+
+        return true;
+    }
+
+    public static function dropAppendOnly(string $table): void
+    {
+        foreach (['update', 'delete'] as $op) {
+            try {
+                DB::unprepared("DROP TRIGGER IF EXISTS {$table}_no_{$op}");
+            } catch (QueryException) {
+            }
+        }
     }
 }

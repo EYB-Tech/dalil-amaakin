@@ -33,62 +33,46 @@ class SchemaTest extends TestCase
         }
     }
 
-    public function test_postgis_is_installed(): void
+    public function test_places_has_decimal_coordinates_and_generated_cells(): void
     {
-        $this->requirePostgis();
-        $this->assertNotNull(DB::selectOne("SELECT 1 AS ok FROM pg_extension WHERE extname = 'postgis'"));
-    }
-
-    public function test_places_has_decimal_coordinates_and_a_generated_geography_column(): void
-    {
-        $this->requirePostgis();
-        $cols = collect(DB::select("
-            SELECT column_name, data_type, numeric_precision, numeric_scale, is_generated, udt_name
-            FROM information_schema.columns WHERE table_name = 'places'"))->keyBy('column_name');
+        $cols = collect(DB::select("SELECT column_name AS name, data_type AS dtype, numeric_precision AS prec, numeric_scale AS scale, extra AS extra
+            FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'places'"))->keyBy('name');
 
         foreach (['latitude', 'longitude'] as $c) {
-            $this->assertSame('numeric', $cols[$c]->data_type);
-            $this->assertEquals(10, $cols[$c]->numeric_precision);
-            $this->assertEquals(7, $cols[$c]->numeric_scale);
+            $this->assertSame('decimal', $cols[$c]->dtype);
+            $this->assertEquals([10, 7], [$cols[$c]->prec, $cols[$c]->scale]);
         }
-        $this->assertSame('geography', $cols['location']->udt_name);
-        $this->assertSame('ALWAYS', $cols['location']->is_generated);
-
-        $typmod = DB::selectOne("SELECT type, srid FROM geography_columns WHERE f_table_name = 'places' AND f_geography_column = 'location'");
-        $this->assertSame('Point', $typmod->type);
-        $this->assertEquals(4326, $typmod->srid);
+        $this->assertFalse($cols->has('location'), 'no second copy of the coordinates');
+        foreach (['cell_x', 'cell_y'] as $c) {
+            $this->assertStringContainsString('STORED GENERATED', $cols[$c]->extra);
+        }
     }
 
-    public function test_location_follows_the_decimal_columns(): void
+    public function test_cells_follow_the_decimal_columns(): void
     {
-        $this->requirePostgis();
         $id = $this->insertPlace(['latitude' => '30.0444196', 'longitude' => '31.2357116', 'location_status' => 'pinned']);
-        $p = DB::selectOne('SELECT ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lng FROM places WHERE id = ?', [$id]);
-        $this->assertEqualsWithDelta(30.0444196, $p->lat, 1e-9);
-        $this->assertEqualsWithDelta(31.2357116, $p->lng, 1e-9);
+        $c = DB::selectOne('SELECT cell_x, cell_y FROM places WHERE id = ?', [$id]);
+        $this->assertEquals(Geo::cellOf(30.0444196, 31.2357116), [$c->cell_x, $c->cell_y]);
 
         DB::table('places')->where('id', $id)->update(['latitude' => '29.9792', 'longitude' => '31.1342']);
-        $p = DB::selectOne('SELECT ST_Y(location::geometry) AS lat FROM places WHERE id = ?', [$id]);
-        $this->assertEqualsWithDelta(29.9792, $p->lat, 1e-9);
+        $c = DB::selectOne('SELECT cell_x, cell_y FROM places WHERE id = ?', [$id]);
+        $this->assertEquals(Geo::cellOf(29.9792, 31.1342), [$c->cell_x, $c->cell_y]);
 
-        $nopin = $this->insertPlace();
-        $this->assertNull(DB::selectOne('SELECT location FROM places WHERE id = ?', [$nopin])->location);
+        $this->assertNull(DB::selectOne('SELECT cell_x FROM places WHERE id = ?', [$this->insertPlace()])->cell_x);
     }
 
-    public function test_location_cannot_be_written_directly(): void
+    public function test_cells_cannot_be_written_directly(): void
     {
-        $this->requirePostgis();
+        $id = $this->insertPlace();
         $this->expectException(QueryException::class);
-        DB::statement("UPDATE places SET location = ST_GeogFromText('POINT(31 30)') WHERE id = ?", [$this->insertPlace()]);
+        DB::statement('UPDATE places SET cell_x = 5 WHERE id = ?', [$id]);
     }
 
-    public function test_the_spatial_indexes_exist_and_are_gist(): void
+    public function test_the_cells_index_leads_with_the_cell_columns(): void
     {
-        $this->requirePostgis();
-        $idx = collect(DB::select("SELECT indexname, indexdef FROM pg_indexes WHERE tablename = 'places'"))->keyBy('indexname');
-        $this->assertStringContainsString('USING gist (location)', $idx['places_location_gist']->indexdef);
-        $this->assertStringContainsString('USING gist (location)', $idx['places_nearby_gist']->indexdef);
-        $this->assertStringContainsString("status)::text = 'published'", $idx['places_nearby_gist']->indexdef);
+        $cols = collect(DB::select("SELECT column_name AS name FROM information_schema.statistics
+            WHERE table_schema = DATABASE() AND table_name = 'places' AND index_name = 'places_cells_idx' ORDER BY seq_in_index"))->pluck('name')->all();
+        $this->assertSame(['cell_y', 'cell_x', 'status', 'location_status'], $cols);
     }
 
     #[DataProvider('badPlaces')]
@@ -190,8 +174,8 @@ class SchemaTest extends TestCase
 
     public function test_kyc_tables_keep_no_raw_identity_numbers(): void
     {
-        $cols = DB::table('information_schema.columns')->whereIn('table_name', ['kyc_submissions', 'kyc_files', 'review_decisions'])
-            ->pluck('column_name')->all();
+        $cols = collect(DB::select("SELECT column_name AS c FROM information_schema.columns
+            WHERE table_schema = DATABASE() AND table_name IN ('kyc_submissions', 'kyc_files', 'review_decisions')"))->pluck('c')->all();
 
         foreach ($cols as $c) {
             $this->assertDoesNotMatchRegularExpression('/^(national_id|id_number|nid|ssn|register_no|tax_no|owner_id|commercial_register_no)$/', $c, "raw number column: {$c}");
@@ -262,8 +246,12 @@ class SchemaTest extends TestCase
         DB::table('review_decisions')->insert(['submission_id' => $sub, 'reviewer_id' => $reviewer, 'decision' => 'rejected', 'checklist' => '{}']);
     }
 
-    public function test_append_only_tables_refuse_update_and_delete(): void
+    public function test_append_only_triggers_refuse_update_and_delete_when_installed(): void
     {
+        $installed = DB::selectOne("SELECT COUNT(*) AS n FROM information_schema.triggers WHERE trigger_schema = DATABASE() AND trigger_name LIKE '%\\_no\\_update'")->n;
+        if ($installed < 3) {
+            $this->markTestSkipped('Optional append-only triggers are not installed on this database (host refused them). The app-layer guard is tested in AppendOnlyModelsTest.');
+        }
         $actor = User::factory()->create()->id;
         $sub = DB::table('kyc_submissions')->insertGetId(['business_account_id' => $this->makeBusinessAccount()->id, 'place_id' => $this->insertPlace(),
             'tier_requested' => 'basic', 'created_at' => now(), 'updated_at' => now()]);
@@ -278,24 +266,5 @@ class SchemaTest extends TestCase
                 $this->assertRejected(fn () => DB::unprepared($sql), 'append-only');
             }
         }
-    }
-
-    public function test_cells_layout_has_decimal_coordinates_and_generated_cells(): void
-    {
-        $this->requireCells();
-        $cols = collect(DB::select("SELECT column_name, numeric_precision, numeric_scale, is_generated FROM information_schema.columns WHERE table_name = 'places'"))->keyBy('column_name');
-        $this->assertEquals([10, 7], [$cols['latitude']->numeric_precision, $cols['latitude']->numeric_scale]);
-        $this->assertFalse($cols->has('location'));
-        $this->assertSame('ALWAYS', $cols['cell_x']->is_generated);
-
-        $id = $this->insertPlace(['latitude' => '30.0444196', 'longitude' => '31.2357116', 'location_status' => 'pinned']);
-        $c = DB::selectOne('SELECT cell_x, cell_y FROM places WHERE id = ?', [$id]);
-        $this->assertEquals(Geo::cellOf(30.0444196, 31.2357116), [$c->cell_x, $c->cell_y]);
-        DB::table('places')->where('id', $id)->update(['latitude' => '29.9792', 'longitude' => '31.1342']);
-        $c = DB::selectOne('SELECT cell_x, cell_y FROM places WHERE id = ?', [$id]);
-        $this->assertEquals(Geo::cellOf(29.9792, 31.1342), [$c->cell_x, $c->cell_y]);
-        $this->assertNull(DB::selectOne('SELECT cell_x FROM places WHERE id = ?', [$this->insertPlace()])->cell_x);
-        $this->assertNotNull(DB::selectOne("SELECT 1 AS ok FROM pg_indexes WHERE indexname = 'places_cells_idx'"));
-        $this->assertNull(DB::selectOne("SELECT 1 AS ok FROM pg_extension WHERE extname = 'postgis'") ?: null, 'cells mode must not need PostGIS');
     }
 }

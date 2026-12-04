@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\AppendOnly;
 use Illuminate\Database\Eloquent\Model;
 
 class ReviewDecision extends Model
 {
+    use AppendOnly;
+
     protected $table = 'review_decisions';
 
     protected $guarded = ['id'];

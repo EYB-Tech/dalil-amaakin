@@ -53,7 +53,7 @@ class WebPagesTest extends TestCase
     public function test_category_page_lists_published_place(): void
     {
         $id = $this->publishedPlace(['name' => 'Test Cafe One']);
-        $slug = Category::query()->value('slug');
+        $slug = Category::query()->orderBy('id')->value('slug');
 
         $this->get('/c/'.$slug)
             ->assertOk()

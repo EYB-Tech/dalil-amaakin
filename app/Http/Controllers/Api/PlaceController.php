@@ -63,7 +63,7 @@ class PlaceController extends Controller
         }
         if (! empty($v['q'])) {
             $like = '%'.addcslashes($v['q'], '%_\\').'%';
-            $q->where(fn ($w) => $w->where('name', 'ilike', $like)->orWhere('address_text', 'ilike', $like));
+            $q->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('address_text', 'like', $like));
         }
 
         return response()->json(['data' => $q->orderBy('name')->limit(60)->get()->map(fn ($p) => self::present($p))->all()]);

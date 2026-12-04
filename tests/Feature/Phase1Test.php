@@ -128,11 +128,11 @@ class Phase1Test extends TestCase
     {
         $cat = DB::table('categories')->value('id');
         $gov = DB::table('governorates')->where('slug', 'cairo')->value('id');
-        DB::statement('SELECT setseed(0.42)');
+        DB::statement('SET SESSION cte_max_recursion_depth = 6000');
         DB::statement("INSERT INTO places (name, category_id, governorate_id, status, location_status, source, latitude, longitude, created_at, updated_at)
-            SELECT 'p'||g, ?, ?, 'published', 'pinned', 'seed', round((29.85+random()*0.4)::numeric,7), round((31.05+random()*0.4)::numeric,7), now(), now()
-            FROM generate_series(1,5000) g", [$cat, $gov]);
-        DB::statement('ANALYZE places');
+            WITH RECURSIVE seq (g) AS (SELECT 1 UNION ALL SELECT g + 1 FROM seq WHERE g < 5000)
+            SELECT CONCAT('p', g), ?, ?, 'published', 'pinned', 'seed', ROUND(29.85 + RAND() * 0.4, 7), ROUND(31.05 + RAND() * 0.4, 7), NOW(), NOW() FROM seq", [$cat, $gov]);
+        DB::statement('ANALYZE TABLE places');
 
         $this->nearby()->assertOk(); // warm
         $t = hrtime(true);

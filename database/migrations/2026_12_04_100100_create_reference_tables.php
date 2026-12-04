@@ -15,7 +15,7 @@ return new class extends Migration
             $table->string('name_en', 80);
             // Only active governorates appear in "nearest to me" (PRD section 3).
             $table->boolean('is_active')->default(false);
-            $table->timestampsTz();
+            $table->timestamps();
         });
 
         Schema::create('areas', function (Blueprint $table) {
@@ -24,7 +24,7 @@ return new class extends Migration
             $table->string('slug', 80);
             $table->string('name_ar', 120);
             $table->string('name_en', 120)->nullable();
-            $table->timestampsTz();
+            $table->timestamps();
             $table->unique(['governorate_id', 'slug']);
         });
 
@@ -35,7 +35,7 @@ return new class extends Migration
             $table->string('name_ar', 80);
             $table->string('name_en', 80);
             $table->unsignedSmallInteger('sort_order')->default(0);
-            $table->timestampsTz();
+            $table->timestamps();
         });
     }
 

@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\AppendOnly;
 use Illuminate\Database\Eloquent\Model;
 
 class AuditLog extends Model
 {
+    use AppendOnly;
+
     protected $table = 'audit_log';
 
     protected $guarded = ['id'];

@@ -18,7 +18,7 @@ return new class extends Migration
             $table->text('body')->nullable();
             $table->string('status', 20)->default('pending');
             $table->text('owner_reply')->nullable();
-            $table->timestampsTz();
+            $table->timestamps();
             $table->unique(['place_id', 'user_id']); // one review per user per place
             $table->index(['place_id', 'status']);
         });
@@ -32,8 +32,8 @@ return new class extends Migration
             $table->string('source', 20);
             $table->string('status', 20)->default('pending');
             $table->string('storage_key', 255)->nullable()->unique();
-            $table->timestampTz('consent_at')->nullable();
-            $table->timestampsTz();
+            $table->dateTime('consent_at')->nullable();
+            $table->timestamps();
             $table->index(['place_id', 'status']);
         });
         EnumCheck::in('photos', 'source', Enums\PhotoSource::class);
@@ -46,7 +46,7 @@ return new class extends Migration
             $table->foreignId('reporter_id')->nullable()->constrained('users')->nullOnDelete(); // visitors may report
             $table->string('reason', 500);
             $table->string('status', 20)->default('open');
-            $table->timestampsTz();
+            $table->timestamps();
             $table->index(['status', 'created_at']);
         });
         EnumCheck::in('reports', 'status', Enums\ReportStatus::class);

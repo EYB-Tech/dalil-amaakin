@@ -4,7 +4,6 @@ use App\Enums;
 use App\Support\EnumCheck;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -18,17 +17,18 @@ return new class extends Migration
             $table->string('status', 20)->default('pending');
             $table->text('evidence_note')->nullable();
             $table->foreignId('decided_by')->nullable()->constrained('users')->restrictOnDelete();
-            $table->timestampTz('decided_at')->nullable();
+            $table->dateTime('decided_at')->nullable();
             $table->text('reason')->nullable();
-            $table->timestampsTz();
+            $table->timestamps();
             $table->index(['status', 'created_at']);
         });
         EnumCheck::in('claims', 'status', Enums\ClaimStatus::class);
         EnumCheck::check('claims', 'decision_recorded', "status = 'pending' OR (decided_by IS NOT NULL AND decided_at IS NOT NULL)");
-        // PRD section 5: one approved claim per place.
-        DB::statement("CREATE UNIQUE INDEX claims_one_approved_per_place ON claims (place_id) WHERE status = 'approved'");
+        // PRD section 5: one approved claim per place. MySQL has no partial unique index, so a generated column is
+        // the place id for approved rows and NULL otherwise, with a unique index on it.
+        EnumCheck::uniqueWhere('claims', 'claims_one_approved_per_place', 'place_id', "status = 'approved'", 'bigint unsigned');
         // The same account cannot stack open or approved claims on the same place.
-        DB::statement("CREATE UNIQUE INDEX claims_one_open_per_account_place ON claims (place_id, business_account_id) WHERE status IN ('pending', 'approved')");
+        EnumCheck::uniqueWhere('claims', 'claims_one_open_per_account_place', "CONCAT(place_id, ':', business_account_id)", "status IN ('pending', 'approved')");
 
         Schema::create('place_edits', function (Blueprint $table) {
             $table->id();
@@ -39,9 +39,9 @@ return new class extends Migration
             $table->text('new_value')->nullable();
             $table->string('status', 20)->default('pending');
             $table->foreignId('decided_by')->nullable()->constrained('users')->restrictOnDelete();
-            $table->timestampTz('decided_at')->nullable();
+            $table->dateTime('decided_at')->nullable();
             $table->text('reason')->nullable();
-            $table->timestampsTz();
+            $table->timestamps();
             $table->index(['status', 'created_at']);
             $table->index(['place_id', 'field']);
         });

@@ -29,33 +29,33 @@ class NearbyQueryPlanTest extends TestCase
         $cairo = DB::table('governorates')->where('slug', 'cairo')->value('id');
         $cat = DB::table('categories')->value('id');
 
-        DB::statement('SELECT setseed(0.42)');
+        DB::statement('SET SESSION cte_max_recursion_depth = 6000');
         DB::statement("
             INSERT INTO places (name, category_id, governorate_id, status, location_status, source, latitude, longitude, created_at, updated_at)
-            SELECT 'p' || g, ?, ?,
+            WITH RECURSIVE seq (g) AS (SELECT 1 UNION ALL SELECT g + 1 FROM seq WHERE g < 5000)
+            SELECT CONCAT('p', g), ?, ?,
                    CASE WHEN g % 20 = 0 THEN 'closed' ELSE 'published' END,
                    CASE WHEN g % 20 = 1 THEN 'no_pin' ELSE 'pinned' END,
                    'seed',
-                   CASE WHEN g % 20 = 1 THEN NULL ELSE round((29.85 + random() * 0.4)::numeric, 7) END,
-                   CASE WHEN g % 20 = 1 THEN NULL ELSE round((31.05 + random() * 0.4)::numeric, 7) END,
-                   now(), now()
-            FROM generate_series(1, 5000) g", [$cat, $cairo]);
-        DB::statement('ANALYZE places');
+                   CASE WHEN g % 20 = 1 THEN NULL ELSE ROUND(29.85 + RAND() * 0.4, 7) END,
+                   CASE WHEN g % 20 = 1 THEN NULL ELSE ROUND(31.05 + RAND() * 0.4, 7) END,
+                   NOW(), NOW()
+            FROM seq", [$cat, $cairo]);
+        DB::statement('ANALYZE TABLE places');
     }
 
-    public function test_the_nearby_query_uses_its_spatial_index(): void
+    public function test_the_nearby_query_uses_the_cells_index(): void
     {
         DB::enableQueryLog();
         app(NearbyService::class)->find(self::LAT, self::LNG, 1500);
         $main = collect(DB::getQueryLog())->first(fn ($q) => str_contains($q['query'], 'FROM places p'));
         DB::disableQueryLog();
 
-        $plan = DB::select('EXPLAIN (FORMAT JSON) '.$main['query'], $main['bindings']);
-        $text = $plan[0]->{'QUERY PLAN'};
+        $plan = DB::selectOne('EXPLAIN FORMAT=JSON '.$main['query'], $main['bindings']);
+        $text = current((array) $plan);
 
-        $index = Geo::driver() === 'postgis' ? 'places_nearby_gist' : 'places_cells_idx';
-        $this->assertStringContainsString($index, $text, "nearby query does not use {$index}");
-        $this->assertDoesNotMatchRegularExpression('/"Node Type":\s*"Seq Scan"[^}]*"Relation Name":\s*"places"/', $text, 'seq scan on places');
+        $this->assertStringContainsString('places_cells_idx', $text, 'nearby query does not use places_cells_idx');
+        $this->assertDoesNotMatchRegularExpression('/"access_type":\s*"ALL"[^}]*"table_name":\s*"p"|"table_name":\s*"p"[^}]*"access_type":\s*"ALL"/', $text, 'full scan on places');
     }
 
     public function test_results_are_correct_sorted_and_only_pinned_published(): void
@@ -84,7 +84,7 @@ class NearbyQueryPlanTest extends TestCase
             $got = collect(app(NearbyService::class)->find($lat, $lng, $r, null, 50)['places'])->pluck('id')->sort()->values()->all();
 
             $this->assertNotEmpty($expected);
-            // Allow places within 0.5% of the edge: the spheroid (PostGIS) and the sphere (cells) differ slightly there.
+            // Allow places within 0.5% of the edge: the cell window is a box, and the sphere differs slightly from the exact edge.
             $edge = DB::table('places')->whereIn('id', array_merge(array_diff($expected, $got), array_diff($got, $expected)))->get(['latitude', 'longitude'])
                 ->every(fn ($p) => abs(Geo::haversine($lat, $lng, (float) $p->latitude, (float) $p->longitude) - $r) < $r * 0.005);
             $this->assertTrue($edge, 'set mismatch beyond the edge tolerance');
@@ -107,16 +107,8 @@ class NearbyQueryPlanTest extends TestCase
             $svc->find(self::LAT, self::LNG, 1500);
         }
         $avgMs = (hrtime(true) - $t) / 1e6 / 20;
-        fwrite(STDERR, sprintf("\n[geo=%s] nearby avg %.2f ms over 20 runs, 5000 places\n", Geo::driver(), $avgMs));
+        fwrite(STDERR, sprintf("\n[mysql cells] nearby avg %.2f ms over 20 runs, 5000 places\n", $avgMs));
 
         $this->assertLessThan(300, $avgMs, "nearby averaged {$avgMs} ms");
-    }
-
-    public function test_postgis_unfiltered_radius_query_uses_the_full_index(): void
-    {
-        $this->requirePostgis();
-        $sql = 'EXPLAIN (FORMAT JSON) SELECT id FROM places WHERE ST_DWithin(location, ST_SetSRID(ST_MakePoint(CAST(? AS float8), CAST(? AS float8)), 4326)::geography, CAST(? AS float8))';
-        $plan = DB::selectOne($sql, [self::LNG, self::LAT, 800]);
-        $this->assertStringContainsString('places_location_gist', $plan->{'QUERY PLAN'});
     }
 }

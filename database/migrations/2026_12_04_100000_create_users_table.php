@@ -15,11 +15,11 @@ return new class extends Migration
             $table->string('name');
             $table->string('email')->nullable()->unique();
             $table->string('phone', 20)->nullable()->unique(); // E.164, +20...
-            $table->timestampTz('email_verified_at')->nullable();
+            $table->dateTime('email_verified_at')->nullable();
             $table->string('password');
             $table->string('role', 20)->default('user');
             $table->rememberToken();
-            $table->timestampsTz();
+            $table->timestamps();
         });
         EnumCheck::in('users', 'role', Enums\UserRole::class);
         EnumCheck::check('users', 'contact_required', 'email IS NOT NULL OR phone IS NOT NULL');
@@ -27,7 +27,7 @@ return new class extends Migration
         Schema::create('password_reset_tokens', function (Blueprint $table) {
             $table->string('email')->primary();
             $table->string('token');
-            $table->timestampTz('created_at')->nullable();
+            $table->dateTime('created_at')->nullable();
         });
 
         Schema::create('sessions', function (Blueprint $table) {

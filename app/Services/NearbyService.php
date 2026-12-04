@@ -6,10 +6,8 @@ use App\Support\Geo;
 use Illuminate\Support\Facades\DB;
 
 /**
- * "Nearest to me". Filter first (index), exact distance only on the survivors.
- * Two interchangeable drivers behind one method, chosen by the schema (see App\Support\Geo):
- *  - postgis: partial GiST index, ST_DWithin (box, then exact).
- *  - cells:   plain PostgreSQL. A btree range scan over grid cells around the point, then haversine in SQL.
+ * "Nearest to me". Filter first (index), exact distance only on the survivors:
+ * a range scan over the grid cells (cell_y, cell_x) around the point, then haversine in SQL.
  * The caller's coordinates are used for this query only: never stored, logged or audited.
  */
 final class NearbyService
@@ -29,9 +27,7 @@ final class NearbyService
         $radius = max(100, min($radius, self::MAX_RADIUS));
         $limit = max(1, min($limit, 50));
 
-        $rows = Geo::driver() === 'postgis'
-            ? $this->postgis($lat, $lng, $radius, $categoryId, $limit)
-            : $this->cells($lat, $lng, $radius, $categoryId, $limit);
+        $rows = $this->cells($lat, $lng, $radius, $categoryId, $limit);
 
         $places = array_map(fn ($r) => [
             'id' => $r->id, 'name' => $r->name, 'category_id' => $r->category_id, 'area_id' => $r->area_id,
@@ -44,27 +40,6 @@ final class NearbyService
         return ['places' => $places, 'outside_coverage' => $places === [] && ! $this->anyWithin($lat, $lng, self::COVERAGE_KM * 1000)];
     }
 
-    private function postgis(float $lat, float $lng, int $radius, ?int $cat, int $limit): array
-    {
-        $params = ['lng' => $lng, 'lat' => $lat, 'lng2' => $lng, 'lat2' => $lat, 'radius' => $radius, 'limit' => $limit];
-        $catSql = '';
-        if ($cat) {
-            $catSql = 'AND p.category_id = :cat';
-            $params['cat'] = $cat;
-        }
-
-        return DB::select('
-            SELECT '.self::COLS.",
-                   ST_Distance(p.location, ST_SetSRID(ST_MakePoint(CAST(:lng AS float8), CAST(:lat AS float8)), 4326)::geography) AS metres
-            FROM places p
-            JOIN governorates g ON g.id = p.governorate_id AND g.is_active
-            WHERE p.status = 'published' AND p.location_status = 'pinned'
-              AND ST_DWithin(p.location, ST_SetSRID(ST_MakePoint(CAST(:lng2 AS float8), CAST(:lat2 AS float8)), 4326)::geography, CAST(:radius AS float8))
-              {$catSql}
-            ORDER BY metres, p.id
-            LIMIT :limit", $params);
-    }
-
     /** Cell window around the point that covers a circle of $radius metres. */
     private function window(float $lat, float $lng, float $radius): array
     {
@@ -73,7 +48,8 @@ final class NearbyService
         [$x1, $y1] = Geo::cellOf(max(-90, $lat - $dLat), max(-180, $lng - $dLng));
         [$x2, $y2] = Geo::cellOf(min(90, $lat + $dLat), min(180, $lng + $dLng));
 
-        return [$x1, $x2, $y1, $y2];
+        // One cell of margin: the cells in the database come from exact DECIMAL maths, the window from PHP floats.
+        return [$x1 - 1, $x2 + 1, $y1 - 1, $y2 + 1];
     }
 
     private const HAVERSINE = '2 * 6371008.8 * asin(least(1, sqrt(power(sin(radians(p.latitude - :lat) / 2), 2) + cos(radians(:lat2)) * cos(radians(p.latitude)) * power(sin(radians(p.longitude - :lng) / 2), 2))))';
@@ -91,7 +67,7 @@ final class NearbyService
         // The subquery does the index range scan on (cell_y, cell_x) with the same predicates as the partial index.
         return DB::select('
             SELECT * FROM (
-                SELECT '.self::COLS.', '.self::HAVERSINE."::float8 AS metres
+                SELECT '.self::COLS.', '.self::HAVERSINE." AS metres
                 FROM places p
                 JOIN governorates g ON g.id = p.governorate_id AND g.is_active
                 WHERE p.status = 'published' AND p.location_status = 'pinned'
@@ -105,14 +81,6 @@ final class NearbyService
 
     private function anyWithin(float $lat, float $lng, float $radius): bool
     {
-        if (Geo::driver() === 'postgis') {
-            return DB::selectOne("
-                SELECT 1 AS ok FROM places p JOIN governorates g ON g.id = p.governorate_id AND g.is_active
-                WHERE p.status = 'published' AND p.location_status = 'pinned'
-                  AND ST_DWithin(p.location, ST_SetSRID(ST_MakePoint(CAST(? AS float8), CAST(? AS float8)), 4326)::geography, CAST(? AS float8))
-                LIMIT 1", [$lng, $lat, $radius]) !== null;
-        }
-
         [$x1, $x2, $y1, $y2] = $this->window($lat, $lng, $radius);
 
         return DB::selectOne("

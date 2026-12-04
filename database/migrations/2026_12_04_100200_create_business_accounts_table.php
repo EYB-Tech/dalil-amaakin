@@ -15,7 +15,7 @@ return new class extends Migration
             $table->foreignId('user_id')->unique()->constrained()->restrictOnDelete(); // one account per user
             $table->string('display_name', 160);
             $table->string('tier', 20)->default('free');
-            $table->timestampsTz();
+            $table->timestamps();
         });
         EnumCheck::in('business_accounts', 'tier', Enums\BusinessTier::class);
     }

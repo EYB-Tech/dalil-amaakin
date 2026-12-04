@@ -13,35 +13,36 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Full mode: PostGIS available.
-          - mode: postgis
-            image: postgis/postgis:16-3.5
-            driver: auto
-          # Shared-hosting mode: stock PostgreSQL, no PostGIS files installed at all.
-          - mode: cells-no-postgis
-            image: postgres:16
-            driver: cells
+          # Database user is root (has SUPER): the optional append-only triggers get installed.
+          - mode: mysql8-with-triggers
+            db_user: root
+            db_password: root
+          # Shared-hosting shape: an ordinary user without SUPER and binary logging on (the MySQL 8 default).
+          # CREATE TRIGGER is refused, the migration skips it with a warning, the app-layer guard carries the load.
+          - mode: mysql8-no-triggers
+            db_user: dalil
+            db_password: dalil-pass
     services:
-      postgres:
-        image: ${{ matrix.image }}
+      mysql:
+        image: mysql:8.0
         env:
-          POSTGRES_USER: postgres
-          POSTGRES_HOST_AUTH_METHOD: trust
-          POSTGRES_DB: dalil_test
-        ports: ['5432:5432']
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: dalil_test
+          MYSQL_USER: dalil
+          MYSQL_PASSWORD: dalil-pass
+        ports: ['3306:3306']
         options: >-
-          --health-cmd "pg_isready -U postgres"
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -proot"
           --health-interval 5s
           --health-timeout 5s
-          --health-retries 10
+          --health-retries 20
     env:
-      DB_CONNECTION: pgsql
+      DB_CONNECTION: mysql
       DB_HOST: 127.0.0.1
-      DB_PORT: 5432
+      DB_PORT: 3306
       DB_DATABASE: dalil_test
-      DB_USERNAME: postgres
-      DB_PASSWORD: ''
-      DALIL_GEO_DRIVER: ${{ matrix.driver }}
+      DB_USERNAME: ${{ matrix.db_user }}
+      DB_PASSWORD: ${{ matrix.db_password }}
       KYC_HMAC_KEY: ci-only-hmac-key-0123456789abcdef0123456789
     steps:
       - uses: actions/checkout@v4
@@ -49,7 +50,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: pdo_pgsql, pgsql, mbstring, intl
+          extensions: pdo_mysql, mbstring, intl
           coverage: none
 
       - name: Cache Composer
@@ -71,9 +72,9 @@ jobs:
           php artisan migrate --force
           php artisan db:seed --force
 
-      - name: Geo mode in the database
+      - name: Server version and trigger state
         run: |
-          psql -h 127.0.0.1 -U postgres -d dalil_test -Atc "select count(*) as postgis_extensions from pg_extension where extname = 'postgis'"
+          mysql -h 127.0.0.1 -u "$DB_USERNAME" -p"$DB_PASSWORD" "$DB_DATABASE" -Nse "select version(), @@log_bin, @@log_bin_trust_function_creators; select count(*) as append_only_triggers from information_schema.triggers where trigger_schema = database() and trigger_name like '%\_no\_%'"
 
       - name: Tests
         run: php artisan test
