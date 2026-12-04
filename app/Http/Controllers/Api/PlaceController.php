@@ -18,6 +18,7 @@ use App\Models\PlaceEvent;
 use App\Models\Report;
 use App\Models\Review;
 use App\Services\AuditLogger;
+use App\Services\FeaturedService;
 use App\Services\NearbyService;
 use App\Services\OpeningHours;
 use Illuminate\Http\JsonResponse;
@@ -87,6 +88,7 @@ class PlaceController extends Controller
         $reviews = Review::with('user')->where('place_id', $place->id)->where('status', ModerationStatus::Published)->latest()->limit(50)->get();
 
         return response()->json(['data' => self::present($place) + [
+            'is_featured' => app(FeaturedService::class)->isFeatured($place),
             'hours' => $hours->describe($place->id), 'open_now' => $status['open'] ?? null, 'open_until' => $status['until'] ?? null,
             'rating_avg' => $reviews->count() ? round($reviews->avg('rating'), 1) : null, 'rating_count' => $reviews->count(),
             'reviews' => $reviews->map(fn ($r) => ['id' => $r->id, 'rating' => $r->rating, 'body' => $r->body, 'author' => $r->user?->name, 'owner_reply' => $r->owner_reply, 'created_at' => $r->created_at->toDateString()])->all(),

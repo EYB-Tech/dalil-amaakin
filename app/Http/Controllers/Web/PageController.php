@@ -13,6 +13,7 @@ use App\Models\Photo;
 use App\Models\Place;
 use App\Models\PlaceEvent;
 use App\Models\Review;
+use App\Services\FeaturedService;
 use App\Services\OpeningHours;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -42,11 +43,12 @@ class PageController extends Controller
         return view('pages.nearby', ['categories' => Category::orderBy('sort_order')->get(), 'governorates' => $this->active()]);
     }
 
-    public function category(Category $category)
+    public function category(Category $category, FeaturedService $featured)
     {
         $places = $this->places()->where('category_id', $category->id)->orderBy('name')->limit(100)->get();
 
         return view('pages.list', ['title' => $category->name_ar, 'crumb' => $category->name_ar, 'places' => $places,
+            'featured' => $featured->forListing($category->id, null, null, $featured->maxForCategory()),
             'description' => "{$category->name_ar}: أماكن منشورة في دليل الأماكن مع العنوان ورقم الهاتف."]);
     }
 
@@ -82,7 +84,10 @@ class PageController extends Controller
             $filters[] = ['label' => $c->name_ar, 'url' => $base.'?category='.$c->slug, 'on' => $cat?->id === $c->id];
         }
 
+        $featured = app(FeaturedService::class);
+
         return view('pages.list', ['title' => $title, 'crumb' => $title, 'places' => $q->orderBy('name')->limit(100)->get(), 'filters' => $filters,
+            'featured' => $featured->forListing($cat?->id, $g->id, $area?->id, $featured->maxForCategory()),
             'description' => "{$title}: قائمة أماكن مع العنوان ورقم الهاتف."]);
     }
 
@@ -95,7 +100,7 @@ class PageController extends Controller
         $hours = app(OpeningHours::class);
         $reviews = Review::with('user')->where('place_id', $place->id)->where('status', ModerationStatus::Published)->latest()->limit(50)->get();
 
-        return view('pages.place', ['place' => $place, 'pinned' => $place->location_status->value === 'pinned' && $place->latitude !== null,
+        return view('pages.place', ['featured' => app(FeaturedService::class)->isFeatured($place), 'place' => $place, 'pinned' => $place->location_status->value === 'pinned' && $place->latitude !== null,
             'reviews' => $reviews, 'ratingAvg' => $reviews->count() ? round($reviews->avg('rating'), 1) : null, 'ratingCount' => $reviews->count(),
             'photos' => Photo::where('place_id', $place->id)->where('status', ModerationStatus::Published)->latest()->limit(20)->get(),
             'hours' => $hours->describe($place->id), 'openStatus' => $hours->status($place->id)]);

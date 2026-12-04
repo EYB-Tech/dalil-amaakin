@@ -76,4 +76,19 @@ return [
         'min_height' => 400,
         'min_sharpness' => (float) env('KYC_MIN_SHARPNESS', 60),
     ],
+
+    // Featured placement (approved by the owner on 5 Dec 2026). A labelled ad slot, never a change to organic order.
+    // These are only the DEFAULTS. Admins change them from the admin panel (settings table), no deploy needed.
+    'featured' => [
+        'defaults' => [
+            'enabled' => true,
+            // Monthly price in piasters. A placeholder for the Egyptian market until the owner sets the real number.
+            'price_minor' => 50000,
+            'duration_days' => 30,
+            'trial_days' => 14,
+            'max_category' => 2,
+            'max_nearby' => 1,
+            'renewal_notice_days' => 7,
+        ],
+    ],
 ];

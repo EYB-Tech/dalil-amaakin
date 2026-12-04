@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\Admin\FeaturedController;
 use App\Http\Controllers\Api\Admin\InvoiceController;
 use App\Http\Controllers\Api\Admin\KycReviewController;
 use App\Http\Controllers\Api\Admin\ReviewQueueController;
@@ -74,6 +75,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::prefix('admin')->middleware('role:admin')->group(function () {
         Route::patch('users/{user}/role', [UserRoleController::class, 'update']);
         Route::get('invoices', [InvoiceController::class, 'index']);
+        Route::get('featured/settings', [FeaturedController::class, 'settings']);
+        Route::put('featured/settings', [FeaturedController::class, 'updateSettings']);
+        Route::get('featured', [FeaturedController::class, 'index']);
+        Route::post('featured', [FeaturedController::class, 'store']);
+        Route::post('featured/{grant}/cancel', [FeaturedController::class, 'cancel'])->whereNumber('grant');
         Route::get('billing/accounts', [InvoiceController::class, 'accounts']);
         Route::post('invoices', [InvoiceController::class, 'store']);
         Route::post('invoices/{invoice}/paid', [InvoiceController::class, 'paid'])->whereNumber('invoice');

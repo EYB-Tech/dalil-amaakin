@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Services\AuditLogger;
+use App\Services\FeaturedSettings;
 use App\Services\IdentifierHasher;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -14,6 +15,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->singleton(FeaturedSettings::class);
         $this->app->bind(IdentifierHasher::class, fn () => IdentifierHasher::fromConfig());
         $this->app->bind(AuditLogger::class, fn ($app) => new AuditLogger($app->make(Request::class)));
     }

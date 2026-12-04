@@ -1,0 +1,45 @@
+# Featured ("مميز")
+
+A labelled ad slot. Approved by the owner on 5 Dec 2026. It never changes the order of organic results and never the
+order of "nearest to me".
+
+## Where it shows
+
+- Category page and governorate/area listings: a separate strip above the list, at most `max_category` places
+  (default 2). It matches the visitor's filters (category, governorate, area).
+- "Nearest to me" (`GET /api/places/nearby`): a separate `featured` list in the response, at most `max_nearby`
+  places (default 1), inside the same radius and obeying the category and "open now" filters. `places` is untouched.
+- The place page and `GET /api/places/{id}` (`is_featured`) carry the label.
+- Every featured card carries the visible tag «مميز», and the strip says it is an ad space.
+- When several places qualify they rotate at random on every request, with no weight for who paid more.
+
+## When a place is featured
+
+All of these hold, checked at read time (no scheduled job): the feature is on, a grant is running (started, not ended,
+not canceled), the place is published and pinned in an active governorate, and its verified badge is valid and not
+suspended. If the badge lapses the place drops out at once. It comes back if the badge does.
+
+## Grants (admin only, audited)
+
+- `trial`: free. Length is per place (`days`, up to 90) or the default `trial_days` (14). One trial per place.
+- `paid`: needs a PAID invoice of the same account (and the same place if the invoice names one). One invoice buys
+  one grant. Length is `duration_days` (30) unless the admin overrides it.
+- A place cannot hold two grants at once. Paying an invoice alone features nothing: the admin activates it.
+- Cancel needs a reason, takes effect at once and leaves no public trace. History stays in `featured_grants` and
+  `audit_log` (`featured.granted`, `featured.canceled`, `featured.settings_changed`).
+
+## Settings (admin panel `/admin/featured`, `settings` table, no deploy)
+
+`enabled`, `price_minor` (piasters), `duration_days`, `trial_days`, `max_category` (0 to 3), `max_nearby` (0 to 2),
+`renewal_notice_days`. Defaults live in `config/dalil.php`. The price is a default shown in the billing form
+("fill the Featured price"); the invoice amount is still typed by the admin and can differ.
+
+## API
+
+`GET/PUT /api/admin/featured/settings`, `GET /api/admin/featured`, `POST /api/admin/featured`
+(`place_id`, `kind`, `days?`, `invoice_id?`), `POST /api/admin/featured/{id}/cancel` (`reason`).
+Owners see `featured` (active, kind, ends_at, renewal_due) per place in `GET /api/me/places`.
+
+## Not built
+
+Impression and click counters for featured placements, and automatic renewal.

@@ -6,9 +6,12 @@ use App\Enums\ClaimStatus;
 use App\Enums\PlaceStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Claim;
+use App\Models\FeaturedGrant;
 use App\Models\Place;
 use App\Models\PlaceEvent;
 use App\Services\AuditLogger;
+use App\Services\FeaturedService;
+use App\Services\FeaturedSettings;
 use App\Services\Kyc\BadgeService;
 use App\Services\OpeningHours;
 use App\Services\PeerComparison;
@@ -114,6 +117,7 @@ class OwnerPlaceController extends Controller
         return response()->json([
             'places' => Place::where('claimed_business_account_id', $acct->id)->orderBy('name')->get()->map(fn ($p) => PlaceController::present($p) + [
                 'stats' => PlaceEvent::statsFor($p),
+                'featured' => $this->featuredInfo($p),
                 // Gold renewal notice, its own rule: shown this many days before gold_until.
                 'gold_renewal_due' => $p->badge_tier === 'gold' && $p->gold_until !== null
                     && $p->gold_until->isFuture() && $p->gold_until->lte(now()->addDays((int) config('dalil.gold.rules.renewal_notice_days', 30))),
@@ -130,5 +134,18 @@ class OwnerPlaceController extends Controller
         abort_unless($acct && (int) $place->claimed_business_account_id === (int) $acct->id, 403, 'Only the owner of this place can see its comparison.');
 
         return response()->json($comparison->for($place));
+    }
+
+    /** The owner sees whether the place is featured and when it ends, with a renewal notice flag. @return array<string, mixed> */
+    private function featuredInfo(Place $p): array
+    {
+        $grant = FeaturedGrant::where('place_id', $p->id)->active()->orderByDesc('ends_at')->first();
+        $live = $grant !== null && app(FeaturedService::class)->isFeatured($p);
+
+        return [
+            'active' => $live, 'kind' => $live ? $grant->kind->value : null,
+            'ends_at' => $live ? $grant->ends_at->toIso8601String() : null,
+            'renewal_due' => $live && $grant->ends_at->lte(now()->addDays((int) app(FeaturedSettings::class)->get('renewal_notice_days'))),
+        ];
     }
 }

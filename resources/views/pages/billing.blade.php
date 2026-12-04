@@ -14,6 +14,7 @@
         <label>المبلغ بالجنيه المصري</label><input id="amount" inputmode="decimal" dir="ltr" placeholder="0.00">
         <label>الوصف</label><input id="desc" maxlength="255">
         <label>تاريخ الاستحقاق (اختياري)</label><input id="due" type="date">
+        <div class="actions"><button class="btn ghost small" id="fill-price" type="button">تعبئة سعر المميز</button></div>
         <div class="actions"><button class="btn primary" id="issue">إصدار الفاتورة</button></div><p class="meta" id="msg"></p>
     </section>
     <section class="panel"><h2 style="margin-top:0">الفواتير</h2>
@@ -41,6 +42,7 @@ async function list(){const s=$('filter').value;const d=await api.call('GET','/a
   <label>سبب الإلغاء (عند الإلغاء)</label><input class="why">
   <div class="actions"><button class="btn primary small" data-a="paid">تسجيل الدفع</button><button class="btn ghost small" data-a="void">إلغاء الفاتورة</button></div>`:''}</div>`).join('')||'<div class="notice">لا توجد فواتير.</div>';}
 $('do-login').onclick=async()=>{try{await api.login($('login').value,$('password').value);await load();}catch(x){$('auth-msg').textContent='البيانات غير صحيحة.';}};
+$('fill-price').onclick=async()=>{const d=await api.call('GET','/admin/featured/settings');$('amount').value=(d.data.price_minor/100).toFixed(2);if(!$('desc').value)$('desc').value='اشتراك مميز لمدة '+d.data.duration_days+' يومًا';};
 $('acct').onchange=fillPlaces;$('filter').onchange=list;
 $('issue').onclick=async()=>{const n=Math.round(parseFloat(String($('amount').value).replace(',','.'))*100);
  if(!(n>0)){$('msg').textContent='اكتب مبلغًا صحيحًا.';return;}

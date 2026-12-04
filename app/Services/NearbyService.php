@@ -34,7 +34,41 @@ final class NearbyService
             $rows = array_slice(array_values(array_filter($rows, fn ($r) => ($status[(int) $r->id]['open'] ?? false) === true)), 0, $limit);
         }
 
-        $places = array_map(fn ($r) => [
+        $places = array_map(fn ($r) => $this->present($r, $status), $rows);
+
+        return ['places' => $places, 'featured' => $this->featured($lat, $lng, $radius, $categoryId, $openNow),
+            'outside_coverage' => $places === [] && ! $this->anyWithin($lat, $lng, self::COVERAGE_KM * 1000)];
+    }
+
+    /**
+     * Featured slot ("مميز"): a separate, labelled list. It never reorders the nearest results above. It obeys the
+     * same radius, category and "open now" filters as the visitor chose, and rotates fairly between eligible places.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function featured(float $lat, float $lng, int $radius, ?int $categoryId, bool $openNow): array
+    {
+        $featured = app(FeaturedService::class);
+        $max = $featured->maxNearby();
+        $ids = $max > 0 ? $featured->liveIds() : [];
+        if ($ids === []) {
+            return [];
+        }
+
+        $rows = $this->cells($lat, $lng, $radius, $categoryId, 50, $ids);
+        $status = app(OpeningHours::class)->statusMany(array_map(fn ($r) => (int) $r->id, $rows));
+        if ($openNow) {
+            $rows = array_values(array_filter($rows, fn ($r) => ($status[(int) $r->id]['open'] ?? false) === true));
+        }
+        shuffle($rows);
+
+        return array_map(fn ($r) => $this->present($r, $status) + ['featured' => true], array_slice($rows, 0, $max));
+    }
+
+    /** @param array<int, array<string, mixed>> $status */
+    private function present(object $r, array $status): array
+    {
+        return [
             'id' => $r->id, 'name' => $r->name, 'category_id' => $r->category_id, 'area_id' => $r->area_id,
             'address_text' => $r->address_text, 'latitude' => $r->latitude, 'longitude' => $r->longitude,
             'phone' => $r->phone, 'whatsapp' => $r->whatsapp,
@@ -42,9 +76,7 @@ final class NearbyService
             'badge' => ($r->verified_until !== null && $r->badge_suspended_at === null && strtotime($r->verified_until) > time()) ? ($r->badge_tier ?? 'verified') : null,
             'open_now' => $status[(int) $r->id]['open'] ?? null, 'open_until' => $status[(int) $r->id]['until'] ?? null,
             'distance_m' => (int) round($r->metres),
-        ], $rows);
-
-        return ['places' => $places, 'outside_coverage' => $places === [] && ! $this->anyWithin($lat, $lng, self::COVERAGE_KM * 1000)];
+        ];
     }
 
     /** Cell window around the point that covers a circle of $radius metres. */
@@ -61,7 +93,8 @@ final class NearbyService
 
     private const HAVERSINE = '2 * 6371008.8 * asin(least(1, sqrt(power(sin(radians(p.latitude - :lat) / 2), 2) + cos(radians(:lat2)) * cos(radians(p.latitude)) * power(sin(radians(p.longitude - :lng) / 2), 2))))';
 
-    private function cells(float $lat, float $lng, int $radius, ?int $cat, int $limit): array
+    /** @param list<int>|null $onlyIds restrict to these place ids (used for the featured slot) */
+    private function cells(float $lat, float $lng, int $radius, ?int $cat, int $limit, ?array $onlyIds = null): array
     {
         [$x1, $x2, $y1, $y2] = $this->window($lat, $lng, $radius);
         $params = ['lat' => $lat, 'lat2' => $lat, 'lng' => $lng, 'x1' => $x1, 'x2' => $x2, 'y1' => $y1, 'y2' => $y2, 'radius' => $radius, 'limit' => $limit];
@@ -69,6 +102,10 @@ final class NearbyService
         if ($cat) {
             $catSql = 'AND p.category_id = :cat';
             $params['cat'] = $cat;
+        }
+
+        if ($onlyIds !== null) {
+            $catSql .= ' AND p.id IN ('.implode(',', array_map('intval', $onlyIds)).')';
         }
 
         // The subquery does the index range scan on (cell_y, cell_x) with the same predicates as the partial index.
