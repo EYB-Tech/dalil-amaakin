@@ -22,6 +22,9 @@ async function load(){try{const d=await api.call('GET','/admin/queue');$('auth')
   if(i.type==='edit')return `<div class="panel" data-type="edit" data-id="${i.id}"><strong>تعديل ${FIELD[i.field]||e(i.field)}</strong> · ${e(i.place_name)}${i.place_verified?verifiedBadge(i.place_badge):''}
   <div class="meta">من: <span class="ltr">${e(i.old_value||'-')}</span> إلى: <span class="ltr">${e(i.new_value||'-')}</span></div>${i.place_verified?'<div class="meta">المكان موثّق: اعتماد التعديل هيعلّق الشارة لحد مراجعة مستندات جديدة.</div>':''}
   <label>السبب (للرفض)</label><input class="why"><div class="actions"><button class="btn primary small" data-d="approve">اعتماد</button><button class="btn ghost small" data-d="reject">رفض</button></div></div>`;
+  if(i.type==='photo')return `<div class="panel" data-type="photo" data-id="${i.id}"><strong>صورة ${i.source==='owner'?'من المالك':'من زائر'}</strong> · ${e(i.place_name)}${i.place_verified?verifiedBadge(i.place_badge):''}
+  <div><a href="/storage/${e(i.storage_key)}" target="_blank" rel="noopener"><img src="/storage/${e(i.storage_key)}" alt="" style="max-width:100%;max-height:240px;border-radius:8px"></a></div>
+  <label>السبب (للرفض)</label><input class="why"><div class="actions"><button class="btn primary small" data-d="approve">اعتماد</button><button class="btn ghost small" data-d="reject">رفض</button></div></div>`;
   if(i.type==='review')return `<div class="panel" data-type="review" data-id="${i.id}"><strong>تقييم ${'★'.repeat(i.rating||0)}</strong> · ${e(i.place_name)}${i.place_verified?verifiedBadge(i.place_badge):''}
   <div class="meta">من: ${e(i.author||'مستخدم')}</div>${i.body?`<div class="meta">${e(i.body)}</div>`:''}
   <label>السبب (للرفض)</label><input class="why"><div class="actions"><button class="btn primary small" data-d="approve">اعتماد</button><button class="btn ghost small" data-d="reject">رفض</button></div></div>`;
@@ -34,7 +37,7 @@ async function load(){try{const d=await api.call('GET','/admin/queue');$('auth')
 $('do-login').onclick=async()=>{try{await api.login($('login').value,$('password').value);await load();}catch(x){$('auth-msg').textContent='البيانات غلط.';}};
 $('items').onclick=async(ev)=>{const b=ev.target.closest('[data-d]');if(!b)return;const p=b.closest('[data-id]');const body={decision:b.dataset.d,reason:p.querySelector('.why').value||undefined};
  if(p.dataset.type==='claim')body.callback_result=p.querySelector('.cb').value;
- const path=p.dataset.type==='claim'?'claims':p.dataset.type==='edit'?'edits':p.dataset.type==='review'?'reviews':'reports';
+ const path={claim:'claims',edit:'edits',review:'reviews',photo:'photos',report:'reports'}[p.dataset.type];
  try{await api.call('POST',`/admin/${path}/${p.dataset.id}/decision`,body);load();}catch(x){alert(x.data?.message||x.message);}};
 if(api.token())load();
 </script>

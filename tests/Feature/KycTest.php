@@ -215,14 +215,17 @@ class KycTest extends TestCase
 
     public function test_no_page_has_a_file_input(): void
     {
+        // KYC identity captures are camera-only (PRD section 8). Place photos (PRD section 16) are ordinary
+        // uploads and live on the place page, which is excluded here on purpose.
         $hits = [];
         foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(resource_path('views'))) as $f) {
-            if ($f->isFile() && preg_match('/type\s*=\s*["\']?file|capture\s*=|<input[^>]+accept\s*=/i', file_get_contents($f->getPathname()))) {
+            if ($f->isFile() && ! str_ends_with($f->getPathname(), 'place.blade.php')
+                && preg_match('/type\s*=\s*["\']?file|capture\s*=|<input[^>]+accept\s*=/i', file_get_contents($f->getPathname()))) {
                 $hits[] = $f->getPathname();
             }
         }
         foreach (glob(public_path('js').'/*.js') as $js) {
-            if (preg_match('/type\s*=\s*["\']?file|type:\s*["\']file/i', file_get_contents($js))) {
+            if (! str_ends_with($js, 'photos.js') && preg_match('/type\s*=\s*["\']?file|type:\s*["\']file/i', file_get_contents($js))) {
                 $hits[] = $js;
             }
         }

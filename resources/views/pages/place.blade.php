@@ -36,6 +36,11 @@
         <button class="btn ghost small" id="report">إبلاغ عن المكان</button>
     </div>
 </div>
+@if($photos->count())
+<div class="panel"><h2 style="margin-top:0">الصور</h2><div id="gallery">
+    @foreach($photos as $ph)<a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($ph->storage_key) }}" target="_blank" rel="noopener"><img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($ph->storage_key) }}" alt="{{ $place->name }}" loading="lazy"></a>@endforeach
+</div></div>
+@endif
 <div class="panel" id="reviews">
     <h2 style="margin-top:0">التقييمات @if($ratingCount)<span class="muted">({{ $ratingAvg }} من 5 · {{ $ratingCount }} تقييم)</span>@endif</h2>
     <div id="review-form" class="hidden">
@@ -49,6 +54,14 @@
         <p class="meta">التقييم بيظهر بعد المراجعة. تقييم واحد لكل مستخدم لكل مكان.</p>
     </div>
     <p class="meta" id="review-msg" role="alert"></p>
+    <div id="photo-form" class="hidden" style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px">
+        <strong>ضيف صورة للمكان</strong>
+        <input type="file" id="ph-file" accept="image/jpeg,image/png,image/webp" capture="environment">
+        <label style="display:block;margin:6px 0"><input type="checkbox" id="ph-consent" style="width:auto"> أوافق إن الصورة تتنشر على صفحة المكان</label>
+        <div class="actions" style="margin:0"><button class="btn ghost small" id="ph-send">ابعت الصورة</button></div>
+        <p class="meta">الصورة بتظهر بعد المراجعة.</p>
+        <p class="meta" id="photo-msg" role="alert"></p>
+    </div>
     <p id="review-login" class="muted hidden"><a href="/owner">سجّل دخولك</a> عشان تكتب تقييم.</p>
     <div id="review-list">
     @forelse($reviews as $r)
@@ -66,11 +79,12 @@
 @if($pinned)<div id="map" data-lat="{{ $place->latitude }}" data-lng="{{ $place->longitude }}"></div>@endif
 @endsection
 @push('head')<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<style>.review{border-top:1px solid var(--line);padding:10px 0}.review p{margin:6px 0}.review .reply{background:var(--bg);border-radius:8px;padding:8px}.stars{color:#b45309;letter-spacing:2px}#rv-body{width:100%;min-height:80px;margin:6px 0}</style>@endpush
+<style>#gallery{display:flex;gap:8px;flex-wrap:wrap}#gallery img{width:110px;height:110px;object-fit:cover;border-radius:8px}.review{border-top:1px solid var(--line);padding:10px 0}.review p{margin:6px 0}.review .reply{background:var(--bg);border-radius:8px;padding:8px}.stars{color:#b45309;letter-spacing:2px}#rv-body{width:100%;min-height:80px;margin:6px 0}</style>@endpush
 @push('scripts')
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="/js/api.js"></script>
 <script src="/js/reviews.js" data-place="{{ $place->id }}"></script>
+<script src="/js/photos.js" data-place="{{ $place->id }}"></script>
 <script>
 const m=document.getElementById('map');
 if(m&&window.L){const lat=+m.dataset.lat,lng=+m.dataset.lng,map=L.map('map',{scrollWheelZoom:false}).setView([lat,lng],16);
