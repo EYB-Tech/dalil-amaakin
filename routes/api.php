@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\Api\Admin\KycReviewController;
 use App\Http\Controllers\Api\Admin\ReviewQueueController;
 use App\Http\Controllers\Api\Admin\UserRoleController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\KycController;
 use App\Http\Controllers\Api\OwnerPlaceController;
 use App\Http\Controllers\Api\PlaceController;
 use Illuminate\Support\Facades\Route;
@@ -28,6 +30,21 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('places/{place}/claims', [OwnerPlaceController::class, 'claim'])->whereNumber('place');
     Route::patch('places/{place}', [OwnerPlaceController::class, 'update'])->whereNumber('place');
     Route::put('places/{place}/location', [OwnerPlaceController::class, 'pin'])->whereNumber('place');
+
+    Route::prefix('kyc/submissions')->middleware(['role:owner', 'json-only'])->group(function () {
+        Route::post('/', [KycController::class, 'store'])->middleware('throttle:kyc');
+        Route::post('{submission}/files', [KycController::class, 'file'])->whereNumber('submission')->middleware('throttle:kyc-files');
+        Route::post('{submission}/submit', [KycController::class, 'submit'])->whereNumber('submission')->middleware('throttle:kyc');
+        Route::get('{submission}', [KycController::class, 'show'])->whereNumber('submission');
+    });
+
+    // Identity images: reviewer role only. The admin role is deliberately absent.
+    Route::prefix('admin/kyc')->middleware('role:reviewer')->group(function () {
+        Route::get('files/{file}', [KycReviewController::class, 'file'])->name('kyc.file')->whereNumber('file')->middleware('signed');
+        Route::get('{submission}', [KycReviewController::class, 'show'])->whereNumber('submission');
+        Route::post('{submission}/decision', [KycReviewController::class, 'decision'])->whereNumber('submission');
+        Route::post('{submission}/revoke', [KycReviewController::class, 'revoke'])->whereNumber('submission');
+    });
 
     Route::prefix('admin')->middleware('role:reviewer,admin')->group(function () {
         Route::get('queue', [ReviewQueueController::class, 'index']);

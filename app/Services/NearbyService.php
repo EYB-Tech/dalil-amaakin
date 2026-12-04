@@ -19,7 +19,7 @@ final class NearbyService
     /** Beyond this distance from every live place we tell the visitor they are outside the covered area. */
     public const COVERAGE_KM = 40;
 
-    private const COLS = 'p.id, p.name, p.category_id, p.area_id, p.address_text, p.latitude, p.longitude, p.phone, p.whatsapp, p.verified_until';
+    private const COLS = 'p.id, p.name, p.category_id, p.area_id, p.address_text, p.latitude, p.longitude, p.phone, p.whatsapp, p.verified_until, p.badge_suspended_at';
 
     /** @return array{places: list<array<string,mixed>>, outside_coverage: bool} */
     public function find(float $lat, float $lng, int $radius = self::DEFAULT_RADIUS, ?int $categoryId = null, int $limit = 30): array
@@ -33,7 +33,7 @@ final class NearbyService
             'id' => $r->id, 'name' => $r->name, 'category_id' => $r->category_id, 'area_id' => $r->area_id,
             'address_text' => $r->address_text, 'latitude' => $r->latitude, 'longitude' => $r->longitude,
             'phone' => $r->phone, 'whatsapp' => $r->whatsapp,
-            'verified' => $r->verified_until !== null && strtotime($r->verified_until) > time(),
+            'verified' => $r->verified_until !== null && $r->badge_suspended_at === null && strtotime($r->verified_until) > time(),
             'distance_m' => (int) round($r->metres),
         ], $rows);
 

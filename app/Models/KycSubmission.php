@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Enums\KycStatus;
 use App\Enums\KycTier;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class KycSubmission extends Model
 {
@@ -24,8 +26,24 @@ class KycSubmission extends Model
             'submitted_at' => 'datetime',
             'decided_at' => 'datetime',
             'valid_until' => 'datetime',
+            'sla_due_at' => 'datetime',
             'files_delete_after' => 'datetime',
             'files_deleted_at' => 'datetime',
         ];
+    }
+
+    public function files(): HasMany
+    {
+        return $this->hasMany(KycFile::class, 'submission_id');
+    }
+
+    public function place(): BelongsTo
+    {
+        return $this->belongsTo(Place::class);
+    }
+
+    public function account(): BelongsTo
+    {
+        return $this->belongsTo(BusinessAccount::class, 'business_account_id');
     }
 }

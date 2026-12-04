@@ -58,6 +58,9 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'strict' => true,
+            // Every connection runs in UTC, like app.timezone. Without it, CURRENT_TIMESTAMP defaults follow the server's
+            // own zone (cPanel hosts are often not UTC) and disagree with the application's now().
+            'timezone' => '+00:00',
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),

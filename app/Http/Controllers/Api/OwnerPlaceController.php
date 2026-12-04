@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Claim;
 use App\Models\Place;
 use App\Services\AuditLogger;
+use App\Services\Kyc\BadgeService;
 use App\Services\PlaceEditService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -38,7 +39,7 @@ class OwnerPlaceController extends Controller
     }
 
     /** Name, phone and location changes never apply directly: they become pending edits. */
-    public function update(Request $request, Place $place, PlaceEditService $edits, AuditLogger $audit): JsonResponse
+    public function update(Request $request, Place $place, PlaceEditService $edits, AuditLogger $audit, BadgeService $badge): JsonResponse
     {
         abort_unless($edits->ownsPlace($request->user(), $place), 403, 'You do not own this place.');
         $v = $request->validate([
@@ -57,6 +58,9 @@ class OwnerPlaceController extends Controller
             } else {
                 $audit->record('place.updated', $request->user(), $place, [$field => $place->getAttribute($field)], [$field => $value]);
                 $place->update([$field => $value]);
+                if ($field === 'address_text') {
+                    $badge->suspendForChange($place->refresh(), 'address', $request->user());
+                }
             }
         }
 

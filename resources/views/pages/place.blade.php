@@ -11,7 +11,8 @@
 @section('content')
 <div class="crumbs"><a href="/">الرئيسية</a> / <a href="/c/{{ $place->category->slug }}">{{ $place->category->name_ar }}</a>@if($place->area) / <a href="/g/{{ $place->governorate->slug }}/{{ $place->area->slug }}">{{ $place->area->name_ar }}</a>@endif</div>
 <div class="panel">
-    <h1 style="margin-top:0">{{ $place->name }}@if($place->verified_until && $place->verified_until->isFuture())<span class="badge">موثّق</span>@endif</h1>
+    <h1 style="margin-top:0">{{ $place->name }}@if($place->hasBadge())<span class="badge">موثّق</span>@endif</h1>
+    @if($place->hasBadge())<p class="muted" style="margin-top:0">نشاط موثّق الهوية والسجل · اتوثّق في {{ $place->verified_at?->timezone(config('dalil.timezone'))->format('Y/m/d') }}</p>@endif
     <dl>
         <dt>التصنيف</dt><dd>{{ $place->category->name_ar }}</dd>
         @if($place->area)<dt>المنطقة</dt><dd>{{ $place->area->name_ar }}, {{ $place->governorate->name_ar }}</dd>@endif

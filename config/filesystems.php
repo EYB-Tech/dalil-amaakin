@@ -38,6 +38,15 @@ return [
             'report' => false,
         ],
 
+        // Captured identity images. Never public, no URL. Encrypted by the app before writing (App\Services\Kyc\KycFileStore).
+        'kyc' => [
+            'driver' => 'local',
+            'root' => env('KYC_STORAGE_ROOT', storage_path('app/kyc')),
+            'visibility' => 'private',
+            'throw' => true,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

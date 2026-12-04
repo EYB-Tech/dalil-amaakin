@@ -9,5 +9,29 @@ return [
         // Keep it in a secrets manager or a separate env var, never in the database or the repo.
         'hmac_key' => env('KYC_HMAC_KEY'),
         'hmac_key_version' => (int) env('KYC_HMAC_KEY_VERSION', 1),
+
+        // Version label of the consent text the owner saw. The text itself is written and approved by a lawyer, never
+        // here. While this is empty the API refuses to open submissions (fails closed), so nothing is collected
+        // without an approved consent version. See docs/kyc.md.
+        'consent_version' => env('KYC_CONSENT_VERSION'),
+
+        // Private disk for captured images. Files are encrypted with the application key before they are written.
+        'disk' => env('KYC_DISK', 'kyc'),
+
+        // Review SLA in working hours (open decision in the PRD, 48 is the proposal). Egypt's weekend is Friday and Saturday.
+        'sla_hours' => (int) env('KYC_SLA_HOURS', 48),
+        'sla_due_soon_hours' => 12,
+        'weekend_days' => [5, 6], // Carbon dayOfWeek: 5 = Friday, 6 = Saturday
+
+        'validity_days' => 365,       // badge lifetime from the decision (PRD section 11, proposal)
+        'expiry_notice_days' => 30,   // owner sees "renewal due" this many days before the end
+        'retention_days' => 30,       // images deleted this long after the decision (PRD section 12, needs a lawyer)
+        'draft_ttl_days' => 7,        // images of a submission nobody finished are deleted too
+
+        'url_ttl_minutes' => 5,       // reviewer image links
+        'max_image_bytes' => 3_000_000,
+        'min_width' => 640,
+        'min_height' => 400,
+        'min_sharpness' => (float) env('KYC_MIN_SHARPNESS', 60),
     ],
 ];

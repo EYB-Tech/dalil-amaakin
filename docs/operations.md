@@ -25,3 +25,11 @@
 
 ## Governorates
 All 27 are seeded inactive. Switch on the launch governorate: `php artisan dalil:governorate <slug>`. Each change is written to `audit_log`.
+
+## Time zones
+
+The MySQL connection is forced to UTC (`timezone` in `config/database.php`). Without it, `CURRENT_TIMESTAMP` defaults follow the host's own zone and disagree with the application clock. Business time (opening hours, SLA) is converted to Africa/Cairo only at the edges.
+
+## KYC
+
+See `docs/kyc.md`: consent version, private disk, scheduler cron, purge monitoring.

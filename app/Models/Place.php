@@ -25,7 +25,15 @@ class Place extends Model
             'location_status' => LocationStatus::class,
             'source' => PlaceSource::class,
             'verified_until' => 'datetime',
+            'verified_at' => 'datetime',
+            'badge_suspended_at' => 'datetime',
         ];
+    }
+
+    /** The badge shows only for a valid, unsuspended verification. Computed from timestamps, so expiry never depends on a job. */
+    public function hasBadge(): bool
+    {
+        return $this->verified_until !== null && $this->verified_until->isFuture() && $this->badge_suspended_at === null;
     }
 
     public function category(): BelongsTo

@@ -30,6 +30,7 @@
         <env name="DB_USERNAME" value="root"/>
         <env name="DB_PASSWORD" value=""/>
         <env name="KYC_HMAC_KEY" value="test-only-hmac-key-0123456789abcdef0123"/>
+        <env name="KYC_CONSENT_VERSION" value="test-consent-v0"/>
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>

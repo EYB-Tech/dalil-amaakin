@@ -7,6 +7,7 @@ use App\Enums\LocationStatus;
 use App\Models\Place;
 use App\Models\PlaceEdit;
 use App\Models\User;
+use App\Services\Kyc\BadgeService;
 use App\Support\Geo;
 use Illuminate\Support\Facades\DB;
 
@@ -18,7 +19,7 @@ final class PlaceEditService
     /** Pin moves further than this from the registered point pull the place out of "nearby" until reviewed. */
     public const DRIFT_REVIEW_METRES = 200;
 
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly BadgeService $badge) {}
 
     public function ownsPlace(User $user, Place $place): bool
     {
@@ -73,6 +74,8 @@ final class PlaceEditService
                     'location' => $this->applyPin($place, $edit->new_value),
                     default => $place->update([$edit->field => $edit->new_value]),
                 };
+                // A new name, phone or pin no longer matches the documents: hide the badge until they are reviewed again.
+                $this->badge->suspendForChange($place->refresh(), $edit->field, $reviewer);
             } elseif ($edit->field === 'location' && $place->location_status === LocationStatus::NeedsReview) {
                 $place->update(['location_status' => $place->latitude !== null ? LocationStatus::Pinned : LocationStatus::NoPin]);
             }
