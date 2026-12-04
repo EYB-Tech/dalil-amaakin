@@ -18,3 +18,15 @@ design: no visitor identity, no IP, no coordinates are ever stored.
 ## Display
 
 The owner page (`/owner`) shows the last-30-days counters on each place card.
+
+## Peer comparison
+
+`GET /api/me/places/{place}/comparison`, owner of the place only. Compares the place with the other published places
+in the same category and area (the governorate when the place has no area):
+
+- views in the last 30 days: the place, the median of the others, and the percentage of the others it out-viewed;
+- rating: the place's average against the average of the others, published reviews only.
+
+Aggregates only. No competitor is named, linked or ranked. When fewer than 5 other places match
+(`PeerComparison::MIN_PEERS`) the response is `available: false` with no numbers, because a small group would point at
+one specific place.

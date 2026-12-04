@@ -11,6 +11,7 @@ use App\Models\PlaceEvent;
 use App\Services\AuditLogger;
 use App\Services\Kyc\BadgeService;
 use App\Services\OpeningHours;
+use App\Services\PeerComparison;
 use App\Services\PlaceEditService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -120,5 +121,14 @@ class OwnerPlaceController extends Controller
             'claims' => Claim::where('business_account_id', $acct->id)->join('places', 'places.id', '=', 'claims.place_id')
                 ->orderByDesc('claims.id')->get(['claims.id', 'claims.status', 'places.name as place_name'])->all(),
         ]);
+    }
+
+    /** Aggregate comparison with the other places in the same category and area. Own place only. */
+    public function comparison(Request $request, Place $place, PeerComparison $comparison): JsonResponse
+    {
+        $acct = $request->user()->businessAccount;
+        abort_unless($acct && (int) $place->claimed_business_account_id === (int) $acct->id, 403, 'Only the owner of this place can see its comparison.');
+
+        return response()->json($comparison->for($place));
     }
 }

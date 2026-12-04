@@ -24,11 +24,16 @@
 const $=(i)=>document.getElementById(i),e=api.esc;
 async function load(){
   try{const d=await api.call('GET','/me/places');$('auth').classList.add('hidden');$('app').classList.remove('hidden');
-    $('mine').innerHTML=(d.places.map(p=>`<div class="card"><div><h3>${e(p.name)}</h3><div class="meta">${p.location_status==='pinned'?'الموقع مثبّت':p.location_status==='needs_review'?'الموقع في المراجعة':'الموقع غير مثبّت بعد'}</div>${p.gold_renewal_due?'<div class="meta">توثيق الذهبي يقترب من الانتهاء، ابدأ التجديد من «وثّق المكان».</div>':''}<div class="meta" style="white-space:nowrap">آخر 30 يوم:</div><div class="stats"><span class="stat"><b>${p.stats.view.last_30_days}</b>مشاهدات</span><span class="stat"><b>${p.stats.call.last_30_days}</b>اتصالات</span><span class="stat"><b>${p.stats.whatsapp.last_30_days}</b>واتساب</span><span class="stat"><b>${p.stats.directions.last_30_days}</b>اتجاهات</span></div></div><div class="actions" style="margin:0"><a class="btn primary small" href="/owner/pin/${p.id}">ثبّت الموقع</a><a class="btn ghost small" href="/owner/hours/${p.id}">مواعيد العمل</a><a class="btn ghost small" href="/owner/reviews/${p.id}">التقييمات</a><a class="btn ghost small" href="/owner/verify/${p.id}">وثّق المكان</a></div></div>`).join('')
+    $('mine').innerHTML=(d.places.map(p=>`<div class="card"><div><h3>${e(p.name)}</h3><div class="meta">${p.location_status==='pinned'?'الموقع مثبّت':p.location_status==='needs_review'?'الموقع في المراجعة':'الموقع غير مثبّت بعد'}</div>${p.gold_renewal_due?'<div class="meta">توثيق الذهبي يقترب من الانتهاء، ابدأ التجديد من «وثّق المكان».</div>':''}<div class="meta" style="white-space:nowrap">آخر 30 يوم:</div><div class="stats"><span class="stat"><b>${p.stats.view.last_30_days}</b>مشاهدات</span><span class="stat"><b>${p.stats.call.last_30_days}</b>اتصالات</span><span class="stat"><b>${p.stats.whatsapp.last_30_days}</b>واتساب</span><span class="stat"><b>${p.stats.directions.last_30_days}</b>اتجاهات</span></div><div class="meta cmp" data-p="${p.id}"></div></div><div class="actions" style="margin:0"><a class="btn primary small" href="/owner/pin/${p.id}">ثبّت الموقع</a><a class="btn ghost small" href="/owner/hours/${p.id}">مواعيد العمل</a><a class="btn ghost small" href="/owner/reviews/${p.id}">التقييمات</a><a class="btn ghost small" href="/owner/verify/${p.id}">وثّق المكان</a></div></div>`).join('')
       +d.claims.filter(c=>c.status==='pending').map(c=>`<div class="card"><div><h3>${e(c.place_name)}</h3><div class="meta">طلب الملكية في انتظار مكالمة التأكيد</div></div></div>`).join(''))||'<div class="meta">لا توجد أماكن لديك بعد.</div>';
-    loadInvoices();
+    loadInvoices();loadComparisons();
   }catch(x){if(x.status===401||x.status===403){api.logout();$('auth').classList.remove('hidden');$('app').classList.add('hidden');}}
 }
+async function loadComparisons(){for(const el of document.querySelectorAll('.cmp[data-p]')){try{const c=await api.call('GET',`/me/places/${el.dataset.p}/comparison`);
+  const scope=c.scope==='area'?'نفس التصنيف والمنطقة':'نفس التصنيف والمحافظة';
+  if(!c.available){el.textContent=`المقارنة تظهر عند وجود ${c.min_peers} أماكن أخرى على الأقل في ${scope}.`;continue;}
+  const r=c.rating,v=c.views_30_days;
+  el.innerHTML=`مقارنة بـ${c.peers} مكانًا في ${scope}: مشاهداتك ${v.mine} والوسط ${v.peer_median}، وتتفوق على ${v.ahead_of_percent}% منها. ${r.mine===null||r.peer_average===null?'التقييم يظهر عند وجود تقييمات لمكانك وللأماكن الأخرى.':'التقييم: '+r.mine+' مقابل متوسط '+r.peer_average+'.'}`;}catch(x){}}}
 const INV={issued:'صادرة، بانتظار الدفع',paid:'مدفوعة',void:'ملغاة'};
 async function loadInvoices(){try{const d=await api.call('GET','/me/invoices');
   $('inv-panel').classList.toggle('hidden',!d.data.length);
