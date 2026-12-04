@@ -20,7 +20,7 @@ let marker=null;
 function put(lat,lng){if(!marker){marker=L.marker([lat,lng],{draggable:true}).addTo(map);marker.on('dragend',()=>put(marker.getLatLng().lat,marker.getLatLng().lng));}else marker.setLatLng([lat,lng]);
  $('coords').textContent=`الموقع المختار: ${lat.toFixed(6)}, ${lng.toFixed(6)}`;$('confirm').disabled=false;}
 map.on('click',(e)=>put(e.latlng.lat,e.latlng.lng));
-$('gps').onclick=()=>navigator.geolocation?navigator.geolocation.getCurrentPosition((p)=>{map.setView([p.coords.latitude,p.coords.longitude],18);put(p.coords.latitude,p.coords.longitude);},()=>{$('msg').textContent='مفيش إذن للموقع. اضغط على الخريطة مكان المحل.';},{enableHighAccuracy:true,timeout:8000}):0;
+$('gps').onclick=()=>navigator.geolocation?navigator.geolocation.getCurrentPosition((p)=>{map.setView([p.coords.latitude,p.coords.longitude],18);put(p.coords.latitude,p.coords.longitude);},()=>{$('msg').textContent='لا يوجد إذن للموقع. اضغط على الخريطة لتحديد مكان المحل.';},{enableHighAccuracy:true,timeout:8000}):0;
 $('confirm').onclick=async()=>{const {lat,lng}=marker.getLatLng();try{const d=await api.call('PUT',`/places/${id}/location`,{latitude:lat,longitude:lng});
  $('msg').textContent=d.needs_review?`الفرق عن الموقع المسجّل ${d.drift_m} متر، فالتعديل رايح للمراجعة والمكان مؤقتًا مش بيظهر في «الأقرب».`:'اتبعت للمراجعة. هيظهر في «الأقرب» بعد الاعتماد.';$('confirm').disabled=true;}
  catch(x){$('msg').textContent=x.status===403?'المكان ده مش مسجّل باسمك.':x.status===401?'سجّل دخول الأول من صفحة صاحب المكان.':'حصلت مشكلة.';}};

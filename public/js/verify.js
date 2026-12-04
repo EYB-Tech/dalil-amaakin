@@ -22,7 +22,7 @@
     if (!api.token()) return gate('سجّل دخول الأول من صفحة صاحب المكان.');
     try { $('name').textContent = 'توثيق: ' + (await (await fetch('/api/places/' + placeId)).json()).data.name; } catch (e) {}
     try { const c = await api.call('GET', '/kyc/submissions/consent'); cfg = c.capture; consentVersion = c.version; $('consent-text').textContent = c.text; show('s-start'); }
-    catch (x) { gate(x.status === 503 ? 'التوثيق لسه مش متاح. هيتفتح أول ما نص الموافقة يتعتمد.' : x.status === 401 || x.status === 403 ? 'سجّل دخول بحساب صاحب مكان.' : 'حصلت مشكلة. جرّب تاني.'); }
+    catch (x) { gate(x.status === 503 ? 'التوثيق غير متاح بعد. سيفتح عند اعتماد نص الموافقة.' : x.status === 401 || x.status === 403 ? 'سجّل دخول بحساب صاحب مكان.' : 'حدثت مشكلة. حاول مرة أخرى.'); }
   }
   $('consent').onchange = () => { $('start').disabled = !$('consent').checked; };
   $('start').onclick = async () => {

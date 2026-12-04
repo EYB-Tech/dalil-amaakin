@@ -8,6 +8,6 @@
 @forelse($places as $p)
     @include('pages._place_card', ['p' => $p])
 @empty
-    <div class="notice">مفيش أماكن منشورة هنا لسه.</div>
+    <div class="notice">لا توجد أماكن منشورة هنا بعد.</div>
 @endforelse
 @endsection

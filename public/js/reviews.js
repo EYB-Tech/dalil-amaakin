@@ -12,7 +12,7 @@
       msg.textContent = 'اتبعت. التقييم بيظهر بعد المراجعة.';
     } catch (x) {
       const m = x.data && (x.data.message || (x.data.errors ? Object.values(x.data.errors).flat().join(' ') : '')) || '';
-      msg.textContent = x.status === 401 ? 'سجّل دخولك الأول.' : /already reviewed/i.test(m) ? 'كتبت تقييم للمكان ده قبل كده.' : /Links are not allowed/i.test(m) ? 'الروابط مش مسموحة في التقييمات.' : /blocked words/i.test(m) ? 'التقييم فيه كلمات ممنوعة.' : /own place/i.test(m) ? 'مينفعش تقيّم مكانك.' : 'راجع التقييم: نجوم من 1 لـ 5.';
+      msg.textContent = x.status === 401 ? 'سجّل دخولك أولًا.' : /already reviewed/i.test(m) ? 'لقد كتبت تقييمًا لهذا المكان من قبل.' : /Links are not allowed/i.test(m) ? 'الروابط غير مسموحة في التقييمات.' : /blocked words/i.test(m) ? 'التقييم يحتوي على كلمات ممنوعة.' : /own place/i.test(m) ? 'لا يمكنك تقييم مكانك.' : 'راجع التقييم: نجوم من 1 إلى 5.';
     }
   };
   $('review-list').addEventListener('click', async (ev) => {

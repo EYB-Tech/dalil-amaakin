@@ -23,7 +23,7 @@
             <a class="chip" href="/g/{{ $g->slug }}">كل {{ $g->name_ar }}</a>
         </div>
     @empty
-        <div class="notice">لسه مفيش محافظة متفعّلة.</div>
+        <div class="notice">لا توجد محافظة مفعّلة بعد.</div>
     @endforelse
 </section>
 <noscript><div class="notice">فعّل JavaScript لاستخدام تحديد الموقع، أو اختار منطقتك من <a href="/">الرئيسية</a>.</div></noscript>

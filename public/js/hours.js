@@ -41,7 +41,7 @@
     });
     if (badDate) { $('msg').textContent = 'اكتب تاريخ كل يوم خاص يوم/شهر/سنة (زي 25/12/2026).'; return; }
     $('save').disabled = true; $('msg').textContent = '';
-    try { const d = await api.call('PUT', `/places/${id}/hours`, { weekly, exceptions }); render(d); $('msg').textContent = d.status ? (d.status.open ? 'اتحفظ. المكان مفتوح دلوقتي.' : 'اتحفظ. المكان مقفول دلوقتي.') : 'اتحفظ. مفيش مواعيد، فمش هتظهر حالة للمكان.'; }
+    try { const d = await api.call('PUT', `/places/${id}/hours`, { weekly, exceptions }); render(d); $('msg').textContent = d.status ? (d.status.open ? 'تم الحفظ. المكان مفتوح الآن.' : 'تم الحفظ. المكان مقفول الآن.') : 'تم الحفظ. لا توجد مواعيد، لذلك لن تظهر حالة للمكان.'; }
     catch (x) {
       const m = x.data && x.data.errors ? Object.values(x.data.errors).flat().join(' ') : '';
       $('msg').textContent = x.status === 403 ? 'المكان ده مش مسجّل باسمك.' : /overlap/i.test(m) ? 'في فترتين متداخلتين. راجع المواعيد (الفترة اللي بعد نص الليل بتدخل في اليوم اللي بعده).' : /more than two/i.test(m) ? 'أقصى حاجة فترتين في اليوم.' : /same time/i.test(m) ? 'وقت الفتح والقفل مينفعش يبقوا نفس الوقت.' : 'راجع الخانات. كل فترة ليها وقت فتح وقفل، وكل يوم خاص ليه تاريخ.';

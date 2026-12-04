@@ -6,7 +6,7 @@
     <a class="btn" href="/nearby">الأقرب ليا</a>
 </section>
 @if($governorates->isEmpty())
-    <div class="notice">لسه مفيش محافظة متفعّلة. الدليل هيفتح بمحافظة واحدة الأول.</div>
+    <div class="notice">لا توجد محافظة مفعّلة بعد. سيفتح الدليل بمحافظة واحدة أولًا.</div>
 @endif
 <h2>التصنيفات</h2>
 <div class="grid">

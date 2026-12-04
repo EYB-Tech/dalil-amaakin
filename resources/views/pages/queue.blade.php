@@ -16,8 +16,8 @@ const FIELD={name:'الاسم',phone:'الرقم',location:'الموقع'};
 async function load(){try{const d=await api.call('GET','/admin/queue');$('auth').classList.add('hidden');$('app').classList.remove('hidden');
  const item=(i)=>{
   if(i.type==='claim')return `<div class="panel" data-type="claim" data-id="${i.id}"><strong>طلب ملكية</strong> · ${e(i.place_name)}${i.place_verified?verifiedBadge(i.place_badge):''}
-  <div class="meta">من: ${e(i.display_name)} · الرقم المنشور للمكان: <span class="ltr">${e(i.place_phone||'مفيش')}</span></div>
-  <label>نتيجة مكالمة التأكيد</label><select class="cb"><option value="not_done">لسه ماتصلتش</option><option value="reached_confirmed">اتصلت وأكّد</option><option value="no_answer">مفيش رد</option><option value="denied">أنكر</option></select>
+  <div class="meta">من: ${e(i.display_name)} · الرقم المنشور للمكان: <span class="ltr">${e(i.place_phone||'لا يوجد')}</span></div>
+  <label>نتيجة مكالمة التأكيد</label><select class="cb"><option value="not_done">لم أتصل بعد</option><option value="reached_confirmed">اتصلت وأكّد</option><option value="no_answer">لا يوجد رد</option><option value="denied">أنكر</option></select>
   <label>السبب (للرفض)</label><input class="why"><div class="actions"><button class="btn primary small" data-d="approve">اعتماد</button><button class="btn ghost small" data-d="reject">رفض</button></div></div>`;
   if(i.type==='edit')return `<div class="panel" data-type="edit" data-id="${i.id}"><strong>تعديل ${FIELD[i.field]||e(i.field)}</strong> · ${e(i.place_name)}${i.place_verified?verifiedBadge(i.place_badge):''}
   <div class="meta">من: <span class="ltr">${e(i.old_value||'-')}</span> إلى: <span class="ltr">${e(i.new_value||'-')}</span></div>${i.place_verified?'<div class="meta">المكان موثّق: اعتماد التعديل هيعلّق الشارة لحد مراجعة مستندات جديدة.</div>':''}

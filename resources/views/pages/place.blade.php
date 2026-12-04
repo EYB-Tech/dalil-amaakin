@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', $place->name.' - '.$place->category->name_ar.' - دليل الأماكن')
 @section('description', $place->name.($place->area ? ' في '.$place->area->name_ar : '').'. '.($place->address_text ?? ''))
-@push('head')
+@push('head')<style>.file-drop{display:flex;align-items:center;gap:10px;border:1px dashed var(--line);border-radius:12px;padding:10px 14px;cursor:pointer;position:relative;margin:6px 0}.file-drop input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}</style>
 <script type="application/ld+json">{!! json_encode(array_filter([
     '@context' => 'https://schema.org', '@type' => 'LocalBusiness', 'name' => $place->name,
     'address' => $place->address_text, 'telephone' => $place->phone, 'url' => $place->website,
@@ -28,7 +28,7 @@
             @foreach($hours['exceptions'] as $e)<dt>{{ \Carbon\Carbon::parse($e['date'])->format('d/m/Y') }}</dt><dd>{{ $e['closed'] ? 'مقفول' : 'من '.$e['open'].' إلى '.$e['close'] }}@if($e['note']) · {{ $e['note'] }}@endif</dd>@endforeach
         </dl></details>
     @endif
-    @unless($pinned)<div class="notice">المكان ده لسه ملوش موقع مثبّت على الخريطة، فمش بيظهر في «الأقرب ليا».</div>@endunless
+    @unless($pinned)<div class="notice">هذا المكان ليس له موقع مثبّت على الخريطة بعد، لذلك لا يظهر في «الأقرب لي».</div>@endunless
     <div class="actions">
         @if($place->phone)<a class="btn primary small" href="tel:{{ $place->phone }}">اتصل</a>@endif
         @if($place->whatsapp)<a class="btn ghost small" href="https://wa.me/{{ ltrim($place->whatsapp, '+') }}" rel="noopener">واتساب</a>@endif
@@ -55,14 +55,18 @@
     </div>
     <p class="meta" id="review-msg" role="alert"></p>
     <div id="photo-form" class="hidden" style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px">
-        <strong>ضيف صورة للمكان</strong>
-        <input type="file" id="ph-file" accept="image/jpeg,image/png,image/webp" capture="environment">
-        <label style="display:block;margin:6px 0"><input type="checkbox" id="ph-consent" style="width:auto"> أوافق إن الصورة تتنشر على صفحة المكان</label>
-        <div class="actions" style="margin:0"><button class="btn ghost small" id="ph-send">ابعت الصورة</button></div>
-        <p class="meta">الصورة بتظهر بعد المراجعة.</p>
+        <strong>أضِف صورة للمكان</strong>
+        <label class="file-drop" id="ph-drop">
+            <input type="file" id="ph-file" accept="image/jpeg,image/png,image/webp" capture="environment">
+            <span class="btn ghost small">اختر صورة</span>
+            <span class="meta" id="ph-name">لم تُختَر صورة</span>
+        </label>
+        <label style="display:block;margin:6px 0"><input type="checkbox" id="ph-consent" style="width:auto"> أوافق على نشر الصورة على صفحة المكان</label>
+        <div class="actions" style="margin:0"><button class="btn ghost small" id="ph-send">أرسل الصورة</button></div>
+        <p class="meta">الصورة تظهر بعد المراجعة.</p>
         <p class="meta" id="photo-msg" role="alert"></p>
     </div>
-    <p id="review-login" class="muted hidden"><a href="/owner">سجّل دخولك</a> عشان تكتب تقييم.</p>
+    <p id="review-login" class="muted hidden"><a href="/owner">سجّل دخولك</a> حتى تكتب تقييمًا.</p>
     <div id="review-list">
     @forelse($reviews as $r)
         <div class="review">
@@ -72,7 +76,7 @@
             <button class="btn ghost small rv-report" data-id="{{ $r->id }}">إبلاغ</button>
         </div>
     @empty
-        <p class="muted">لسه مفيش تقييمات. كن أول واحد يقيّم.</p>
+        <p class="muted">لا توجد تقييمات بعد. كن أول من يقيّم.</p>
     @endforelse
     </div>
 </div>

@@ -23,7 +23,7 @@
     }
     if (data.outside_coverage) return showFallback('موقعك برّه المحافظة المتاحة حاليًا. اختار منطقة من المتاح.');
     if (!data.places.length) {
-      results.innerHTML = `<div class="notice">${$('open').checked ? 'مفيش أماكن مفتوحة دلوقتي قريبة منك. جرّب تشيل الفلتر أو تختار منطقة.' : 'مفيش أماكن قريبة منك في الدايرة دي. جرّب تختار منطقة.'}</div>`;
+      results.innerHTML = `<div class="notice">${$('open').checked ? 'لا توجد أماكن مفتوحة قريبة منك الآن. حاول إزالة الفلتر أو اختيار منطقة.' : 'لا توجد أماكن قريبة منك في هذه الدائرة. حاول اختيار منطقة.'}</div>`;
       fallback.classList.remove('hidden');
       return;
     }
@@ -56,7 +56,7 @@
     status.textContent = 'بنحدد موقعك...';
     status.classList.remove('hidden');
     navigator.geolocation.getCurrentPosition(search, (err) => {
-      showFallback(err.code === 1 ? 'مفيش إذن للموقع. اختار منطقتك وهتشوف الأماكن فورًا.' : 'مقدرناش نحدد موقعك. اختار منطقتك.');
+      showFallback(err.code === 1 ? 'لا يوجد إذن للموقع. اختر منطقتك لعرض الأماكن فورًا.' : 'تعذّر تحديد موقعك. اختر منطقتك.');
     }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 });
   }
 

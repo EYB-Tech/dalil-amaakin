@@ -13,7 +13,7 @@
   </div>`;
   async function load() {
     const d = await api.call('GET', `/places/${id}/reviews`);
-    $('list').innerHTML = d.data.map(row).join('') || '<p class="muted">لسه مفيش تقييمات للمكان ده.</p>';
+    $('list').innerHTML = d.data.map(row).join('') || '<p class="muted">لا توجد تقييمات لهذا المكان بعد.</p>';
   }
   $('list').addEventListener('click', async (ev) => {
     const box = ev.target.closest('.review'); if (!box) return;
