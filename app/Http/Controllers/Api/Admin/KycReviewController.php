@@ -53,11 +53,13 @@ class KycReviewController extends Controller
             'checklist.premises_proof' => ['nullable', 'boolean'],
             // Read off the card by the reviewer. Hashed and compared with the owner's entry, then dropped.
             'observed_id_number' => ['nullable', 'string', 'max:40'],
+            // End date of the premises proof (lease end, deed date + validity). Gold ends there, capped at 12 months.
+            'premises_valid_until' => ['nullable', 'date', 'after:today'],
         ]);
 
         $s = $svc->decide($submission, $request->user(), ReviewDecisionType::from($v['decision']),
             isset($v['reason_code']) ? KycReasonCode::from($v['reason_code']) : null, $v['checklist'],
-            CallbackResult::from($v['callback_result']), $v['observed_id_number'] ?? null);
+            CallbackResult::from($v['callback_result']), $v['observed_id_number'] ?? null, $v['premises_valid_until'] ?? null);
 
         return response()->json(['id' => $s->id, 'status' => $s->status->value, 'valid_until' => $s->valid_until]);
     }

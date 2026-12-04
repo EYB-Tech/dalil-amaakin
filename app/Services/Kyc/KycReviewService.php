@@ -16,6 +16,7 @@ use App\Models\ReviewDecision;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\IdentifierHasher;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 
@@ -134,9 +135,9 @@ final class KycReviewService
      * @param  array<string, bool|null>  $checklist  reviewer answers for REVIEWER_ITEMS
      */
     public function decide(KycSubmission $s, User $reviewer, ReviewDecisionType $decision, ?KycReasonCode $reason, array $checklist,
-        CallbackResult $callback, ?string $observedIdNumber): KycSubmission
+        CallbackResult $callback, ?string $observedIdNumber, ?string $premisesValidUntil = null): KycSubmission
     {
-        return DB::transaction(function () use ($s, $reviewer, $decision, $reason, $checklist, $callback, $observedIdNumber) {
+        return DB::transaction(function () use ($s, $reviewer, $decision, $reason, $checklist, $callback, $observedIdNumber, $premisesValidUntil) {
             $s = KycSubmission::lockForUpdate()->findOrFail($s->id);
             $place = Place::lockForUpdate()->findOrFail($s->place_id);
             $ownerUserId = $s->account->user_id;
@@ -189,8 +190,14 @@ final class KycReviewService
                     DB::table('business_accounts')->where('id', $s->business_account_id)->update(['tier' => 'verified']);
                 }
                 if ($s->tier_requested === KycTier::Gold) {
-                    $months = (int) config('dalil.gold.validity_months', 12);
-                    $this->badge->grantGold($place->fresh(), $now->copy()->addMonthsNoOverflow($months));
+                    // Gold ends at 12 months, at the end of the blue badge, or when the premises proof ends, whichever
+                    // comes first. Premises expiry therefore needs no job: gold simply falls back to blue on that date.
+                    $end = $now->copy()->addMonthsNoOverflow((int) config('dalil.gold.validity_months', 12));
+                    if ($premisesValidUntil !== null) {
+                        $premisesEnd = Carbon::parse($premisesValidUntil)->endOfDay();
+                        $end = $premisesEnd->lt($end) ? $premisesEnd : $end;
+                    }
+                    $this->badge->grantGold($place->fresh(), $end);
                 }
             } elseif ($decision === ReviewDecisionType::Rejected) {
                 $changes += ['status' => KycStatus::Rejected, 'files_delete_after' => $now->copy()->addDays(config('dalil.kyc.retention_days'))];

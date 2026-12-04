@@ -35,6 +35,7 @@ async function load(){try{const d=await api.call('GET','/admin/queue');$('auth')
    <div class="actions"><button class="btn ghost small" data-open>عرض المستندات</button></div><div class="files"></div>
    <div class="checks"></div>
    <label>رقم الهوية المقروء من الصورة</label><input class="idno" dir="ltr">
+   ${gold?'<label>إثبات المقر ساري حتى (اختياري)</label><input class="prem" type="date">':''}
    <label>نتيجة مكالمة التأكيد</label><select class="cb"><option value="not_done">لم أتصل بعد</option><option value="reached_confirmed">اتصلت وأكّد</option><option value="no_answer">لا يوجد رد</option><option value="denied">أنكر</option></select>
    <label>سبب الرفض (عند الرفض)</label><select class="why"><option value="">-</option><option value="documents_incomplete">مستندات ناقصة</option><option value="documents_expired">مستندات منتهية</option><option value="blurry_image">صورة غير واضحة</option><option value="name_mismatch">اسم غير مطابق</option><option value="business_mismatch">اسم النشاط غير مطابق</option><option value="duplicate_identity">هوية مكررة</option><option value="callback_denied">المكالمة أنكرت</option><option value="callback_no_answer">لا يوجد رد على المكالمة</option><option value="other">أخرى</option></select>
    <div class="actions"><button class="btn primary small" data-d="approved">اعتماد</button><button class="btn ghost small" data-d="needs_more">مستندات إضافية</button><button class="btn ghost small" data-d="rejected">رفض</button></div></div>`;}
@@ -62,7 +63,8 @@ $('items').onclick=async(ev)=>{const op=ev.target.closest('[data-open]');
   return;}
  const b=ev.target.closest('[data-d]');if(!b)return;const p=b.closest('[data-id]');
  if(p.dataset.type==='kyc'){const ck={};p.querySelectorAll('.ck').forEach(c=>ck[c.dataset.k]=c.checked);
-  const body={decision:b.dataset.d,callback_result:p.querySelector('.cb').value,observed_id_number:p.querySelector('.idno').value||undefined,checklist:ck,reason_code:p.querySelector('.why').value||undefined};
+  const prem=p.querySelector('.prem');
+  const body={decision:b.dataset.d,callback_result:p.querySelector('.cb').value,observed_id_number:p.querySelector('.idno').value||undefined,checklist:ck,reason_code:p.querySelector('.why').value||undefined,premises_valid_until:prem&&prem.value?prem.value:undefined};
   try{await api.call('POST','/admin/kyc/'+p.dataset.id+'/decision',body);load();}catch(x){alert(x.data?.message||x.message);}return;}
  const body={decision:b.dataset.d,reason:p.querySelector('.why').value||undefined};
  if(p.dataset.type==='claim')body.callback_result=p.querySelector('.cb').value;

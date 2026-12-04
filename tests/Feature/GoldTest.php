@@ -228,6 +228,47 @@ class GoldTest extends TestCase
         $this->assertFalse($row['gold_renewal_due']);
     }
 
+    public function test_gold_ends_at_the_premises_proof_date_when_that_comes_first(): void
+    {
+        [$owner, $place] = $this->ownerWithPlace();
+        $place->update(['verified_until' => now()->addMonths(6), 'verified_at' => now()->subDays(120), 'badge_tier' => 'verified']);
+        $sid = $this->actingAs($owner, 'sanctum')->postJson('/api/kyc/submissions', ['place_id' => $place->id, 'tier' => 'gold', 'consent' => true, 'consent_version' => 'test-consent-v0'])->assertCreated()->json('id');
+        foreach (['id_front', 'id_back', 'selfie', 'tax_card', 'commercial_register', 'premises_proof'] as $kind) {
+            $c = $this->capture();
+            $this->actingAs($owner, 'sanctum')->postJson("/api/kyc/submissions/{$sid}/files", ['kind' => $kind, 'image' => $c['data'], 'capture_meta' => $c['meta']])->assertCreated();
+        }
+        $this->actingAs($owner, 'sanctum')->postJson("/api/kyc/submissions/{$sid}/submit", ['owner_id_number' => self::ID_NO, 'owner_name_on_id' => 'تجريبي أحمد',
+            'register_no' => 'REG-PREM', 'tax_no' => 'TAX-PREM', 'business_name_on_register' => 'تجريبي شركة'])->assertOk();
+
+        $rev = User::factory()->role(UserRole::Reviewer)->create();
+        $token = $rev->createToken('t')->plainTextToken;
+        $this->app['auth']->forgetGuards();
+        foreach ($this->withToken($token)->getJson("/api/admin/kyc/{$sid}")->assertOk()->json('files') as $f) {
+            $this->withToken($token)->get($f['url'])->assertOk();
+        }
+        $premisesEnd = now()->addMonths(3)->toDateString();
+        $this->withToken($token)->postJson("/api/admin/kyc/{$sid}/decision", ['decision' => 'approved', 'callback_result' => 'reached_confirmed',
+            'observed_id_number' => self::ID_NO, 'premises_valid_until' => $premisesEnd,
+            'checklist' => ['face_matches' => true, 'id_valid' => true, 'no_tampering' => true, 'names_match' => true, 'place_matches' => true,
+                'commercial_register' => true, 'premises_proof' => true]])->assertOk();
+
+        $this->assertSame('gold', $place->fresh()->badgeLevel());
+        $this->assertSame($premisesEnd, $place->fresh()->gold_until->toDateString());
+    }
+
+    public function test_a_renewal_is_a_full_review_again(): void
+    {
+        // A gold place asking again is a fresh gold submission: same documents, same criteria, no shortcut.
+        $place = $this->bluePlace();
+        app(BadgeService::class)->grantGold($place, now()->addMonths(12));
+        $owner = BusinessAccount::findOrFail($place->claimed_business_account_id)->user;
+        $this->app['auth']->forgetGuards();
+        $sid = $this->actingAs($owner, 'sanctum')->postJson('/api/kyc/submissions', ['place_id' => $place->id, 'tier' => 'gold', 'consent' => true, 'consent_version' => 'test-consent-v0'])->assertCreated()->json('id');
+        $this->actingAs($owner, 'sanctum')->postJson("/api/kyc/submissions/{$sid}/submit", ['owner_id_number' => self::ID_NO, 'owner_name_on_id' => 'تجريبي أحمد',
+            'register_no' => 'REG-RENEW', 'tax_no' => 'TAX-RENEW', 'business_name_on_register' => 'تجريبي شركة'])->assertStatus(422); // documents missing
+        $this->assertSame('gold', $place->fresh()->badgeLevel());
+    }
+
     public function test_paid_features_are_off_until_approved(): void
     {
         foreach (['branches', 'team_members', 'bulk_edit', 'stats', 'queue_priority', 'report_reply', 'api'] as $f) {
