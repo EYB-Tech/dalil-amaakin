@@ -46,7 +46,7 @@ class PageController extends Controller
         $places = $this->places()->where('category_id', $category->id)->orderBy('name')->limit(100)->get();
 
         return view('pages.list', ['title' => $category->name_ar, 'crumb' => $category->name_ar, 'places' => $places,
-            'description' => "{$category->name_ar}: أماكن منشورة في دليل الأماكن مع العنوان ورقم التليفون."]);
+            'description' => "{$category->name_ar}: أماكن منشورة في دليل الأماكن مع العنوان ورقم الهاتف."]);
     }
 
     public function governorate(Governorate $governorate)
@@ -82,7 +82,7 @@ class PageController extends Controller
         }
 
         return view('pages.list', ['title' => $title, 'crumb' => $title, 'places' => $q->orderBy('name')->limit(100)->get(), 'filters' => $filters,
-            'description' => "{$title}: قايمة أماكن مع العنوان ورقم التليفون."]);
+            'description' => "{$title}: قائمة أماكن مع العنوان ورقم الهاتف."]);
     }
 
     public function place(Request $request, Place $place)

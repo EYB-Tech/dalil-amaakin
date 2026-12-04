@@ -20,7 +20,7 @@
     $('msg').textContent = '';
     if (ev.target.closest('.save')) {
       const reply = box.querySelector('textarea').value.trim();
-      if (!reply) { $('msg').textContent = 'اكتب الرد الأول.'; return; }
+      if (!reply) { $('msg').textContent = 'اكتب الرد أولًا.'; return; }
       try { await api.call('PUT', `/places/${id}/reviews/${box.dataset.id}/reply`, { reply }); box.querySelector('.rtext').textContent = reply; box.querySelector('.reply').classList.remove('hidden'); $('msg').textContent = 'تم حفظ الرد.'; }
       catch (x) { $('msg').textContent = x.status === 403 ? 'هذا المكان غير مسجّل باسمك.' : 'تعذّر حفظ الرد.'; }
     }
@@ -32,7 +32,7 @@
   });
   (async () => {
     try {
-      if (!api.token()) { $('gate').textContent = 'سجّل دخولك الأول من صفحة صاحب المكان.'; $('gate').classList.remove('hidden'); return; }
+      if (!api.token()) { $('gate').textContent = 'سجّل الدخول أولًا من صفحة صاحب المكان.'; $('gate').classList.remove('hidden'); return; }
       const d = await api.call('GET', `/places/${id}`);
       $('name').textContent = 'التقييمات: ' + d.data.name;
       await load(); $('app').classList.remove('hidden');

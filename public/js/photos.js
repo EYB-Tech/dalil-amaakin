@@ -19,7 +19,7 @@
       $('photo-msg').textContent = 'تم الإرسال. الصورة تظهر بعد المراجعة.';
     } catch (x) {
       const m = x && (x.message || (x.errors ? Object.values(x.errors).flat().join(' ') : '')) || '';
-      $('photo-msg').textContent = /consent/i.test(m) ? 'لازم توافق إن الصورة تتنشر الأول.' : /image|mimes/i.test(m) ? 'يجب أن تكون الصورة JPEG أو PNG أو WebP.' : /max/i.test(m) ? 'الصورة أكبر من 5 ميجا.' : 'تعذّر إرسال الصورة.';
+      $('photo-msg').textContent = /consent/i.test(m) ? 'يجب أن توافق على نشر الصورة أولًا.' : /image|mimes/i.test(m) ? 'يجب أن تكون الصورة JPEG أو PNG أو WebP.' : /max/i.test(m) ? 'الصورة أكبر من 5 ميجا.' : 'تعذّر إرسال الصورة.';
     }
   };
 })();

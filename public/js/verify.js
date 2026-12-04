@@ -19,7 +19,7 @@
   addEventListener('pagehide', stopCam);
 
   async function init() {
-    if (!api.token()) return gate('سجّل دخول الأول من صفحة صاحب المكان.');
+    if (!api.token()) return gate('سجّل الدخول أولًا من صفحة صاحب المكان.');
     try { $('name').textContent = 'توثيق: ' + (await (await fetch('/api/places/' + placeId)).json()).data.name; } catch (e) {}
     try { const c = await api.call('GET', '/kyc/submissions/consent'); cfg = c.capture; consentVersion = c.version; $('consent-text').textContent = c.text; show('s-start'); }
     catch (x) { gate(x.status === 503 ? 'التوثيق غير متاح بعد. سيفتح عند اعتماد نص الموافقة.' : x.status === 401 || x.status === 403 ? 'سجّل دخول بحساب صاحب مكان.' : 'حدثت مشكلة. حاول مرة أخرى.'); }
@@ -42,7 +42,7 @@
     stopCam(); $('preview').classList.add('hidden'); $('video').classList.remove('hidden'); $('rev-actions').classList.add('hidden'); $('cap-actions').classList.remove('hidden'); $('shoot').disabled = true;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('live').textContent = 'هذا المتصفح لا يدعم الكاميرا. افتح الصفحة من هاتف حديث.'; return; }
     try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1600 }, height: { ideal: 1200 } }, audio: false }); }
-    catch (e) { $('live').className = 'live bad'; $('live').textContent = 'محتاجين إذن الكاميرا. فعّله من إعدادات المتصفح وحدّث الصفحة.'; return; }
+    catch (e) { $('live').className = 'live bad'; $('live').textContent = 'نحتاج إذن الكاميرا. فعّله من إعدادات المتصفح وحدّث الصفحة.'; return; }
     $('video').srcObject = stream; await $('video').play().catch(() => {});
     clearInterval(timer); timer = setInterval(measureLive, 450);
   }
@@ -60,9 +60,9 @@
   }
   function verdict(m) {
     if (Math.min(m.w, m.h) < cfg.min_height || Math.max(m.w, m.h) < cfg.min_width) return ['bad', 'الصورة صغيرة. اقترب أكثر أو استخدم كاميرا أخرى.'];
-    if (m.glare) return ['bad', 'في لمعة على المستند. ميّل شوية بعيد عن النور المباشر.'];
+    if (m.glare) return ['bad', 'يوجد وهج على المستند. مِل قليلًا بعيدًا عن الضوء المباشر.'];
     if (m.sharp < cfg.min_sharpness) return ['bad', 'الصورة غير واضحة. ثبّت يدك واقترب قليلًا.'];
-    return ['ok', 'الصورة واضحة. تقدر تصوّر.'];
+    return ['ok', 'الصورة واضحة. يمكنك التصوير الآن.'];
   }
   function measureLive() { const g = grab(); if (!g) return; const [cls, msg] = verdict(measure(g)); $('live').className = 'live ' + cls; $('live').textContent = msg; $('shoot').disabled = cls !== 'ok'; }
 
@@ -78,7 +78,7 @@
   };
   $('retake').onclick = () => { shot = null; openCam(); };
   $('keep').onclick = async () => {
-    $('keep').disabled = true; $('cap-msg').textContent = 'بنرفع الصورة...';
+    $('keep').disabled = true; $('cap-msg').textContent = 'يجري رفع الصورة...';
     try { sub = await api.call('POST', `/kyc/submissions/${sub.id}/files`, { kind: queue[idx], image: shot.url, capture_meta: shot.meta }); idx++; $('keep').disabled = false; await step(); }
     catch (x) {
       $('keep').disabled = false; const e = x.data && x.data.errors;
@@ -92,7 +92,7 @@
     if (tier === 'verified') Object.assign(body, { register_no: $('f-reg').value.trim(), tax_no: $('f-tax').value.trim(), business_name_on_register: $('f-bname').value.trim() });
     $('send').disabled = true;
     try { await api.call('POST', `/kyc/submissions/${sub.id}/submit`, body); show('s-done'); }
-    catch (x) { $('send').disabled = false; const e = (x.data && x.data.errors) || {}; $('form-msg').textContent = e.owner_id_number ? 'رقم البطاقة لازم 14 رقم.' : x.status === 422 ? 'راجع البيانات. كل الخانات مطلوبة.' : 'حدثت مشكلة.'; }
+    catch (x) { $('send').disabled = false; const e = (x.data && x.data.errors) || {}; $('form-msg').textContent = e.owner_id_number ? 'رقم البطاقة يجب أن يتكون من 14 رقمًا.' : x.status === 422 ? 'راجع البيانات. كل الخانات مطلوبة.' : 'حدثت مشكلة.'; }
   };
   init();
 })();

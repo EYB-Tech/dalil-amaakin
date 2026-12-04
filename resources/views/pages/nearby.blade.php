@@ -1,7 +1,7 @@
 @extends('layouts.app')
-@section('title', 'الأقرب ليا - دليل الأماكن')
+@section('title', 'الأقرب لك - دليل الأماكن')
 @section('content')
-<h1>الأقرب ليا</h1>
+<h1>الأقرب لك</h1>
 <div class="panel" id="start">
     <p style="margin-top:0">سنطلب إذن الموقع مرة واحدة. يُستخدم موقعك للبحث فقط، ولا نخزّنه.</p>
     <button class="btn primary" id="go">حدّد موقعي</button>
@@ -14,7 +14,7 @@
 
 {{-- Mandatory fallback: rendered by the server so it works even if scripts fail. JS reveals it the moment location is denied, times out or is too coarse. --}}
 <section class="panel hidden" id="fallback">
-    <h2 style="margin-top:0" id="fb-title">اختار منطقتك</h2>
+    <h2 style="margin-top:0" id="fb-title">اختر منطقتك</h2>
     <p class="meta" id="fb-why" style="margin-top:0"></p>
     @forelse($governorates as $g)
         <div style="margin-bottom:10px"><strong>{{ $g->name_ar }}</strong></div>
@@ -26,7 +26,7 @@
         <div class="notice">لا توجد محافظة مفعّلة بعد.</div>
     @endforelse
 </section>
-<noscript><div class="notice">فعّل JavaScript لاستخدام تحديد الموقع، أو اختار منطقتك من <a href="/">الرئيسية</a>.</div></noscript>
+<noscript><div class="notice">فعّل JavaScript لاستخدام تحديد الموقع، أو اختر منطقتك من <a href="/">الرئيسية</a>.</div></noscript>
 
 <div id="status" class="notice hidden"></div>
 <div id="results"></div>

@@ -5,7 +5,7 @@
 <h1 id="name">التقييمات</h1>
 <div id="gate" class="notice hidden"></div>
 <div id="app" class="hidden">
-    <div class="notice">تقدر ترد على أي تقييم أو تبلّغ عنه. حذف التقييمات بيتم عن طريق المراجعة بس.</div>
+    <div class="notice">يمكنك الرد على أي تقييم أو الإبلاغ عنه. لا يُحذف التقييم إلا عن طريق المراجعة.</div>
     <div id="list"></div>
     <p class="meta" id="msg" role="alert"></p>
 </div>

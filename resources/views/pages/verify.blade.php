@@ -6,8 +6,8 @@
 <div id="gate" class="panel hidden"></div>
 
 <section id="s-start" class="panel hidden">
-    <h2 style="margin-top:0">اختار نوع التوثيق</h2>
-    <label class="opt"><input type="radio" name="tier" value="basic" checked> أساسي: بطاقة الرقم القومي (وش وضهر) وسيلفي</label>
+    <h2 style="margin-top:0">اختر نوع التوثيق</h2>
+    <label class="opt"><input type="radio" name="tier" value="basic" checked> أساسي: بطاقة الرقم القومي (الوجه والظهر) وسيلفي</label>
     <label class="opt"><input type="radio" name="tier" value="verified"> موثّق: الأساسي + البطاقة الضريبية والسجل التجاري، ويديك شارة التوثيق</label>
     <h3>الموافقة</h3>
     <pre id="consent-text" class="consent" dir="auto"></pre>
@@ -31,7 +31,7 @@
         <button class="btn ghost small" id="flip">اقلب الكاميرا</button>
     </div>
     <div class="actions hidden" id="rev-actions">
-        <button class="btn primary" id="keep">تمام، ارفع</button>
+        <button class="btn primary" id="keep">اعتماد ورفع</button>
         <button class="btn ghost" id="retake">صوّر مرة أخرى</button>
     </div>
     <p class="meta" id="cap-msg" role="alert"></p>
@@ -40,8 +40,8 @@
 
 <section id="s-form" class="panel hidden">
     <h2 style="margin-top:0">البيانات</h2>
-    <p class="meta" style="margin-top:0">الأرقام بتتحوّل لبصمة مشفّرة ومابتتخزّنش.</p>
-    <label>الاسم زي ما هو في البطاقة</label><input id="f-name" autocomplete="off">
+    <p class="meta" style="margin-top:0">تتحوّل الأرقام إلى بصمة مشفّرة ولا تُخزَّن.</p>
+    <label>الاسم كما هو في البطاقة</label><input id="f-name" autocomplete="off">
     <label>رقم البطاقة (14 رقم)</label><input id="f-id" inputmode="numeric" autocomplete="off" dir="ltr">
     <div id="f-biz" class="hidden">
         <label>اسم النشاط في السجل التجاري</label><input id="f-bname" autocomplete="off">
@@ -54,7 +54,7 @@
 
 <section id="s-done" class="panel hidden"><h2 style="margin-top:0">الطلب وصل</h2>
     <p>الطلب في المراجعة. سيتصل المراجع بالمكان للتأكيد، ويكون الرد في حدود 48 ساعة عمل (باستثناء الجمعة والسبت).</p>
-    <p class="meta">صور المستندات بتتمسح من عندنا بعد القرار بفترة محددة.</p></section>
+    <p class="meta">تُحذف صور المستندات من خوادمنا بعد القرار بفترة محددة.</p></section>
 @endsection
 @push('head')
 <style>

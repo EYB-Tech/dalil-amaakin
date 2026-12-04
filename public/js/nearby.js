@@ -21,14 +21,14 @@
       status.textContent = `دقة الموقع ضعيفة (حوالي ${Math.round(accuracy)} متر). إذا كانت النتائج غير دقيقة، اختر منطقتك.`;
       status.classList.remove('hidden');
     }
-    if (data.outside_coverage) return showFallback('موقعك برّه المحافظة المتاحة حاليًا. اختار منطقة من المتاح.');
+    if (data.outside_coverage) return showFallback('موقعك خارج نطاق المحافظة المتاحة حاليًا. اختر منطقة من المتاح.');
     if (!data.places.length) {
-      results.innerHTML = `<div class="notice">${$('open').checked ? 'لا توجد أماكن مفتوحة قريبة منك الآن. حاول إزالة الفلتر أو اختيار منطقة.' : 'لا توجد أماكن قريبة منك في هذه الدائرة. حاول اختيار منطقة.'}</div>`;
+      results.innerHTML = `<div class="notice">${$('open').checked ? 'لا توجد أماكن مفتوحة قريبة منك الآن. حاول إزالة عامل التصفية أو اختيار منطقة.' : 'لا توجد أماكن قريبة منك في هذه الدائرة. حاول اختيار منطقة.'}</div>`;
       fallback.classList.remove('hidden');
       return;
     }
     results.innerHTML = data.places.map((p) => `
-      <div class="card"><div><h3><a href="/places/${p.id}">${esc(p.name)}</a>${p.verified ? verifiedBadge(p.badge) : ''}${p.open_now === true ? '<span class="tag">مفتوح</span>' : p.open_now === false ? '<span class="tag closed">مقفول</span>' : ''}</h3>
+      <div class="card"><div><h3><a href="/places/${p.id}">${esc(p.name)}</a>${p.verified ? verifiedBadge(p.badge) : ''}${p.open_now === true ? '<span class="tag">مفتوح</span>' : p.open_now === false ? '<span class="tag closed">مغلق</span>' : ''}</h3>
       <div class="meta">${esc(p.address_text || '')}</div></div>
       <div style="display:flex;gap:8px;align-items:center"><span class="dist">${km(p.distance_m)}</span>
       <a class="btn ghost small" href="https://www.openstreetmap.org/?mlat=${p.latitude}&mlon=${p.longitude}#map=18/${p.latitude}/${p.longitude}" rel="noopener">خريطة</a></div></div>`).join('');
@@ -36,7 +36,7 @@
 
   async function search(pos) {
     const { latitude, longitude, accuracy } = pos.coords;
-    status.textContent = 'بنجيب الأماكن القريبة...';
+    status.textContent = 'يجري البحث عن الأماكن القريبة...';
     status.classList.remove('hidden');
     try {
       // Coordinates go in the request for this one query. They are not saved in the page, storage or any cookie.
@@ -47,13 +47,13 @@
       if (!r.ok) throw new Error('bad');
       render(await r.json(), accuracy);
     } catch (e) {
-      showFallback('حصلت مشكلة في البحث. اختار منطقتك.');
+      showFallback('حدثت مشكلة في البحث. اختر منطقتك.');
     }
   }
 
   function locate() {
     if (!navigator.geolocation) return showFallback('متصفحك لا يدعم تحديد الموقع.');
-    status.textContent = 'بنحدد موقعك...';
+    status.textContent = 'يجري تحديد موقعك...';
     status.classList.remove('hidden');
     navigator.geolocation.getCurrentPosition(search, (err) => {
       showFallback(err.code === 1 ? 'لا يوجد إذن للموقع. اختر منطقتك لعرض الأماكن فورًا.' : 'تعذّر تحديد موقعك. اختر منطقتك.');
@@ -71,7 +71,7 @@
   // If the permission is already denied, skip the button and show the fallback immediately.
   if (navigator.permissions && navigator.permissions.query) {
     navigator.permissions.query({ name: 'geolocation' }).then((p) => {
-      if (p.state === 'denied') showFallback('إذن الموقع مقفول في المتصفح. اختار منطقتك.');
+      if (p.state === 'denied') showFallback('إذن الموقع محظور في المتصفح. اختر منطقتك.');
       if (p.state === 'granted') locate();
     }).catch(() => {});
   }

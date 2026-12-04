@@ -1,9 +1,9 @@
 @extends('layouts.app')
 @section('content')
 <section class="hero">
-    <h1>اعرف أقرب مكان ليك</h1>
-    <p>مطاعم، صيدليات، خدمات. بالمسافة والعنوان ورقم التليفون.</p>
-    <a class="btn" href="/nearby">الأقرب ليا</a>
+    <h1>اعرف أقرب مكان لك</h1>
+    <p>مطاعم، صيدليات، خدمات. بالمسافة والعنوان ورقم الهاتف.</p>
+    <a class="btn" href="/nearby">الأقرب لك</a>
 </section>
 @if($governorates->isEmpty())
     <div class="notice">لا توجد محافظة مفعّلة بعد. سيفتح الدليل بمحافظة واحدة أولًا.</div>

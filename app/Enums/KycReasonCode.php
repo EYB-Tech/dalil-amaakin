@@ -30,20 +30,20 @@ enum KycReasonCode: string
     public function label(): string
     {
         return match ($this) {
-            self::Blurry => 'الصورة مش واضحة',
+            self::Blurry => 'الصورة غير واضحة',
             self::Glare => 'في لمعان على الصورة',
             self::ExpiredId => 'البطاقة منتهية',
-            self::FaceMismatch => 'الوش في السيلفي مش مطابق للبطاقة',
+            self::FaceMismatch => 'الوجه في صورة السيلفي غير مطابق للبطاقة',
             self::TamperingSuspected => 'في شك في سلامة الصورة',
-            self::NameMismatch => 'الاسم مش مطابق',
-            self::BusinessMismatch => 'بيانات المنشأة مش مطابقة لصفحة المكان',
-            self::DuplicateIdentity => 'البيانات دي مستخدمة في طلب تاني',
-            self::CallbackDenied => 'مكالمة التأكيد اتنفت',
-            self::CallbackNoAnswer => 'محدش رد على مكالمة التأكيد',
+            self::NameMismatch => 'الاسم غير مطابق',
+            self::BusinessMismatch => 'بيانات المنشأة غير مطابقة لصفحة المكان',
+            self::DuplicateIdentity => 'هذه البيانات مستخدمة في طلب آخر',
+            self::CallbackDenied => 'أُلغيت مكالمة التأكيد',
+            self::CallbackNoAnswer => 'لم يُجَب على مكالمة التأكيد',
             self::DocumentsIncomplete => 'المستندات ناقصة',
             self::DocumentsExpired => 'مستندات منتهية',
             self::DataChanged => 'بيانات المكان اتغيرت',
-            self::Other => 'سبب تاني، هنكلمك',
+            self::Other => 'سبب آخر، سنتواصل معك',
         };
     }
 }

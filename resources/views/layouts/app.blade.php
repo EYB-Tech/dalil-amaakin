@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>@yield('title', 'دليل الأماكن')</title>
-    <meta name="description" content="@yield('description', 'اعرف أقرب الأماكن ليك: مطاعم وصيدليات وخدمات، بالمسافة والعنوان ورقم التليفون.')">
+    <meta name="description" content="@yield('description', 'اعرف أقرب الأماكن لك: مطاعم وصيدليات وخدمات، بالمسافة والعنوان ورقم الهاتف.')">
     <link rel="canonical" href="{{ url()->current() }}">
     <meta name="theme-color" content="#0f766e">
     <link rel="manifest" href="/manifest.webmanifest">
@@ -17,7 +17,7 @@
 <header class="top">
     <a class="brand" href="/"><span class="dot"></span>دليل الأماكن</a>
     <nav>
-        <a href="/nearby">الأقرب ليا</a>
+        <a href="/nearby">الأقرب لك</a>
         <a href="/owner">لصاحب مكان</a>
     </nav>
 </header>

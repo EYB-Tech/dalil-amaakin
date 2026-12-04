@@ -4,8 +4,8 @@
 @push('head')<style>#mine .card,#found .card{flex-direction:column;align-items:stretch}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.stat{display:flex;flex-direction:column;align-items:center;justify-content:center;white-space:nowrap;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:6px 4px;margin:0}.stat b{font-size:18px}#mine .actions,#found .actions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#mine .actions .btn,#found .actions .btn{justify-content:center;text-align:center;white-space:nowrap;padding-inline:4px}@media(max-width:640px){.stats,#mine .actions,#found .actions{grid-template-columns:repeat(2,1fr)}}</style>@endpush
 <h1>لصاحب مكان</h1>
 <section class="panel" id="auth">
-    <label>الإيميل أو الموبايل</label><input id="login" autocomplete="username" dir="ltr">
-    <label>كلمة السر</label><input id="password" type="password" autocomplete="current-password" dir="ltr">
+    <label>البريد الإلكتروني أو رقم الهاتف</label><input id="login" autocomplete="username" dir="ltr">
+    <label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password" dir="ltr">
     <div class="actions"><button class="btn primary" id="do-login">دخول</button></div>
     <p class="meta" id="auth-msg"></p>
 </section>

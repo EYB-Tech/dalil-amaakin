@@ -46,8 +46,8 @@ class WebPagesTest extends TestCase
         // so a denied location permission shows it immediately.
         $this->get('/nearby')
             ->assertOk()
-            ->assertSee('الأقرب ليا')
-            ->assertSee('اختار منطقتك');
+            ->assertSee('الأقرب لك')
+            ->assertSee('اختر منطقتك');
     }
 
     public function test_category_page_lists_published_place(): void

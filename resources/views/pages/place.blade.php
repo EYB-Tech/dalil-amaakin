@@ -17,15 +17,15 @@
         <dt>التصنيف</dt><dd>{{ $place->category->name_ar }}</dd>
         @if($place->area)<dt>المنطقة</dt><dd>{{ $place->area->name_ar }}, {{ $place->governorate->name_ar }}</dd>@endif
         @if($place->address_text)<dt>العنوان</dt><dd>{{ $place->address_text }}</dd>@endif
-        @if($place->phone)<dt>التليفون</dt><dd class="ltr">{{ $place->phone }}</dd>@endif
+        @if($place->phone)<dt>الهاتف</dt><dd class="ltr">{{ $place->phone }}</dd>@endif
         @if($place->website)<dt>الموقع</dt><dd><a href="{{ $place->website }}" rel="nofollow noopener">{{ $place->website }}</a></dd>@endif
     </dl>
     @if($openStatus)
-        <p class="open-now {{ $openStatus['open'] ? 'is-open' : 'is-closed' }}"><strong>{{ $openStatus['open'] ? 'مفتوح الآن' : 'مقفول الآن' }}</strong>@if($openStatus['open']) · حتى {{ \Carbon\Carbon::createFromFormat('H:i', $openStatus['until'])->format('g:i') }} {{ $openStatus['until'] < '12:00' ? 'ص' : 'م' }}@endif</p>
-        @php($names = [6 => 'السبت', 7 => 'الأحد', 1 => 'الاتنين', 2 => 'التلات', 3 => 'الأربع', 4 => 'الخميس', 5 => 'الجمعة'])
+        <p class="open-now {{ $openStatus['open'] ? 'is-open' : 'is-closed' }}"><strong>{{ $openStatus['open'] ? 'مفتوح الآن' : 'مغلق الآن' }}</strong>@if($openStatus['open']) · حتى {{ \Carbon\Carbon::createFromFormat('H:i', $openStatus['until'])->format('g:i') }} {{ $openStatus['until'] < '12:00' ? 'ص' : 'م' }}@endif</p>
+        @php($names = [6 => 'السبت', 7 => 'الأحد', 1 => 'الاثنين', 2 => 'الثلاثاء', 3 => 'الأربعاء', 4 => 'الخميس', 5 => 'الجمعة'])
         <details class="hours"><summary>مواعيد العمل</summary><dl>
-            @foreach($names as $d => $n)<dt>{{ $n }}</dt><dd>@if(empty($hours['weekly'][$d]))مقفول@else{{ collect($hours['weekly'][$d])->map(fn ($s) => 'من '.$s['open'].' إلى '.$s['close'])->implode(' ، ') }}@endif</dd>@endforeach
-            @foreach($hours['exceptions'] as $e)<dt>{{ \Carbon\Carbon::parse($e['date'])->format('d/m/Y') }}</dt><dd>{{ $e['closed'] ? 'مقفول' : 'من '.$e['open'].' إلى '.$e['close'] }}@if($e['note']) · {{ $e['note'] }}@endif</dd>@endforeach
+            @foreach($names as $d => $n)<dt>{{ $n }}</dt><dd>@if(empty($hours['weekly'][$d]))مغلق@else{{ collect($hours['weekly'][$d])->map(fn ($s) => 'من '.$s['open'].' إلى '.$s['close'])->implode(' ، ') }}@endif</dd>@endforeach
+            @foreach($hours['exceptions'] as $e)<dt>{{ \Carbon\Carbon::parse($e['date'])->format('d/m/Y') }}</dt><dd>{{ $e['closed'] ? 'مغلق' : 'من '.$e['open'].' إلى '.$e['close'] }}@if($e['note']) · {{ $e['note'] }}@endif</dd>@endforeach
         </dl></details>
     @endif
     @unless($pinned)<div class="notice">هذا المكان ليس له موقع مثبّت على الخريطة بعد، لذلك لا يظهر في «الأقرب لي».</div>@endunless

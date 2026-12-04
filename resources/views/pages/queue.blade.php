@@ -3,7 +3,7 @@
 @section('content')
 <h1>طابور المراجعة</h1>
 <section class="panel" id="auth">
-    <label>الإيميل</label><input id="login" dir="ltr"><label>كلمة السر</label><input id="password" type="password" dir="ltr">
+    <label>البريد الإلكتروني</label><input id="login" dir="ltr"><label>كلمة المرور</label><input id="password" type="password" dir="ltr">
     <div class="actions"><button class="btn primary" id="do-login">دخول</button></div><p class="meta" id="auth-msg"></p>
 </section>
 <div id="app" class="hidden"><p class="meta">الأقدم الأول. اعتماد طلب الملكية يحتاج مكالمة تأكيد على الرقم المنشور للمكان وتتسجّل هنا.</p><div id="items"></div></div>
