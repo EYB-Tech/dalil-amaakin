@@ -36,6 +36,12 @@ class Place extends Model
         return $this->verified_until !== null && $this->verified_until->isFuture() && $this->badge_suspended_at === null;
     }
 
+    /** 'verified' (blue), 'gold', or null when no badge shows. Rows from before the tier column count as blue. */
+    public function badgeLevel(): ?string
+    {
+        return $this->hasBadge() ? ($this->badge_tier ?? 'verified') : null;
+    }
+
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);

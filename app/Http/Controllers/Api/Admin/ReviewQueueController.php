@@ -23,10 +23,10 @@ class ReviewQueueController extends Controller
     {
         $claims = Claim::with([])->where('claims.status', 'pending')
             ->join('places', 'places.id', '=', 'claims.place_id')->join('business_accounts', 'business_accounts.id', '=', 'claims.business_account_id')
-            ->select('claims.id', 'claims.created_at', 'claims.evidence_note', 'places.id as place_id', 'places.name as place_name', 'places.phone as place_phone', 'places.verified_until', 'places.badge_suspended_at', 'business_accounts.display_name')
+            ->select('claims.id', 'claims.created_at', 'claims.evidence_note', 'places.id as place_id', 'places.name as place_name', 'places.phone as place_phone', 'places.verified_until', 'places.badge_suspended_at', 'places.badge_tier', 'business_accounts.display_name')
             ->get()->map(fn ($c) => ['type' => 'claim'] + self::withBadge($c->toArray()));
         $edits = PlaceEdit::where('place_edits.status', 'pending')->join('places', 'places.id', '=', 'place_edits.place_id')
-            ->select('place_edits.id', 'place_edits.created_at', 'place_edits.field', 'place_edits.old_value', 'place_edits.new_value', 'places.id as place_id', 'places.name as place_name', 'places.verified_until', 'places.badge_suspended_at')
+            ->select('place_edits.id', 'place_edits.created_at', 'place_edits.field', 'place_edits.old_value', 'place_edits.new_value', 'places.id as place_id', 'places.name as place_name', 'places.verified_until', 'places.badge_suspended_at', 'places.badge_tier')
             ->get()->map(fn ($e) => ['type' => 'edit'] + self::withBadge($e->toArray()));
 
         // Identity submissions are shown to reviewers only (the admin role does not handle identity documents).
@@ -41,9 +41,10 @@ class ReviewQueueController extends Controller
     private static function withBadge(array $row): array
     {
         $badge = ! empty($row['verified_until']) && strtotime($row['verified_until'].' UTC') > time() && empty($row['badge_suspended_at']);
-        unset($row['verified_until'], $row['badge_suspended_at']);
+        $tier = $badge ? ($row['badge_tier'] ?? 'verified') : null;
+        unset($row['verified_until'], $row['badge_suspended_at'], $row['badge_tier']);
 
-        return $row + ['place_verified' => $badge];
+        return $row + ['place_verified' => $badge, 'place_badge' => $tier];
     }
 
     public function claim(Request $request, Claim $claim, ClaimService $svc): JsonResponse

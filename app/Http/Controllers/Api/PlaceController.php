@@ -27,7 +27,7 @@ class PlaceController extends Controller
             'area_id' => $p->area_id, 'address_text' => $p->address_text,
             'latitude' => $p->latitude, 'longitude' => $p->longitude, 'location_status' => $p->location_status->value,
             'phone' => $p->phone, 'whatsapp' => $p->whatsapp, 'website' => $p->website,
-            'verified' => $p->hasBadge(),
+            'verified' => $p->hasBadge(), 'badge' => $p->badgeLevel(),
             'claimed' => $p->claimed_business_account_id !== null,
         ];
     }

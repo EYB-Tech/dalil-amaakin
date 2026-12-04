@@ -40,7 +40,7 @@ final class KycReviewService
 
         return [
             'type' => 'kyc', 'id' => $s->id, 'created_at' => $s->submitted_at, 'tier' => $s->tier_requested->value,
-            'place_id' => $s->place_id, 'place_name' => $s->place->name, 'place_verified' => $s->place->hasBadge(), 'display_name' => $s->account->display_name,
+            'place_id' => $s->place_id, 'place_name' => $s->place->name, 'place_verified' => $s->place->hasBadge(), 'place_badge' => $s->place->badgeLevel(), 'display_name' => $s->account->display_name,
             'sla_due_at' => $s->sla_due_at, 'sla_minutes_left' => $minutes,
             'sla_state' => $minutes < 0 ? 'breached' : ($minutes <= config('dalil.kyc.sla_due_soon_hours') * 60 ? 'due_soon' : 'ok'),
             'duplicate_alert' => $dup !== [], 'duplicate_blocks_approval' => collect($dup)->contains(fn ($d) => $d['blocks']),

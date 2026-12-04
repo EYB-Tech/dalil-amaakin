@@ -6,6 +6,8 @@ enum KycTier: string
 {
     case Basic = 'basic';
     case Verified = 'verified';
+    /** Higher standard than Verified. Criteria are still a proposal, so requests for it are refused for now. */
+    case Gold = 'gold';
 
     /** @return list<string> */
     public static function values(): array

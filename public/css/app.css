@@ -1,4 +1,4 @@
-:root{--verified:#1d9bf0;--bg:#f6f8f8;--card:#fff;--ink:#12302d;--mute:#5d7a76;--brand:#0f766e;--brand-d:#0b5a54;--line:#dbe6e4;--warn:#b45309;--r:14px}
+:root{--verified:#1d9bf0;--verified-gold:#c9971c;--bg:#f6f8f8;--card:#fff;--ink:#12302d;--mute:#5d7a76;--brand:#0f766e;--brand-d:#0b5a54;--line:#dbe6e4;--warn:#b45309;--r:14px}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Kufi Arabic","Segoe UI",Tahoma,system-ui,sans-serif;line-height:1.7;font-size:16px}
 a{color:var(--brand);text-decoration:none}a:hover{text-decoration:underline}
@@ -19,6 +19,7 @@ h2{font-size:20px;margin:28px 0 12px}
 /* Verified badge: a check in a circle, sized from the text next to it. Change --verified to retheme (teal: var(--brand)). */
 .vbadge{display:inline-flex;vertical-align:-.17em;margin-inline-start:.3em;font-size:.82em;line-height:1;color:var(--verified);flex:none}
 .vbadge svg{display:block;width:1em;height:1em}
+.vbadge--gold{color:var(--verified-gold)}
 .notice{background:#fff7ed;border:1px solid #fed7aa;color:#7c2d12;border-radius:var(--r);padding:12px 16px;margin:12px 0}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin:14px 0}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chip{background:#e6f4f2;border-radius:999px;padding:6px 16px;color:var(--brand-d);font-weight:600;border:0;font:inherit;cursor:pointer}

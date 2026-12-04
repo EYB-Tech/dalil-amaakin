@@ -824,7 +824,7 @@ class KycTest extends TestCase
         $this->get("/c/{$cat}")->assertOk()->assertSee('class="vbadge"', false);
 
         // the nearby script builds the same icon, the queue flags places with a valid badge
-        $this->assertStringContainsString('verifiedBadge()', file_get_contents(public_path('js/nearby.js')));
+        $this->assertStringContainsString('verifiedBadge(p.badge)', file_get_contents(public_path('js/nearby.js')));
         $this->assertStringContainsString('vbadge', file_get_contents(public_path('js/badge.js')));
         $this->assertStringContainsString('--verified', file_get_contents(public_path('css/app.css')));
         $this->bearer($token)->getJson('/api/admin/queue')->assertOk();
@@ -832,6 +832,39 @@ class KycTest extends TestCase
         $row = collect($this->bearer($token)->getJson('/api/admin/queue')->json('data'))->firstWhere('type', 'edit');
         $this->assertTrue($row['place_verified']);
         $this->assertArrayNotHasKey('verified_until', $row);
+    }
+
+    public function test_gold_badge_is_a_distinct_accessible_icon_on_every_surface_and_cannot_be_requested_yet(): void
+    {
+        [$o, $p, $sid, $token] = $this->verifiedPlace();
+        $this->assertSame('verified', $p->fresh()->badgeLevel());
+        $this->assertSame('verified', $this->getJson("/api/places/{$p->id}")->json('data.badge'));
+
+        // a gold request is refused until the criteria are approved
+        [$o2, $p2] = $this->ownerWithPlace();
+        $this->actingAs($o2, 'sanctum')->postJson('/api/kyc/submissions', ['place_id' => $p2->id, 'tier' => 'gold', 'consent' => true, 'consent_version' => 'test-consent-v0'])->assertStatus(422);
+
+        // grant gold directly (the reviewer path for it does not exist yet)
+        app(BadgeService::class)->grant($p->fresh(), now()->addYear(), 'gold');
+        $this->assertSame('gold', $p->fresh()->badgeLevel());
+        $this->get("/places/{$p->id}")->assertOk()->assertSee('vbadge vbadge--gold', false)
+            ->assertSee('aria-label="موثّق ذهبي - Gold verified"', false)->assertSee('title="موثّق ذهبي"', false)->assertSee('توثيق ذهبي');
+        $cat = Category::find($p->category_id)->slug;
+        $this->get("/c/{$cat}")->assertSee('vbadge--gold', false);
+        $this->assertSame('gold', $this->getJson("/api/places/{$p->id}")->json('data.badge'));
+        $this->assertStringContainsString('vbadge--gold', file_get_contents(public_path('js/badge.js')));
+        $this->assertStringContainsString('--verified-gold', file_get_contents(public_path('css/app.css')));
+
+        // the queue shows the tier and still hides the raw columns
+        $this->actingAs($o, 'sanctum')->patchJson("/api/places/{$p->id}", ['name' => 'تجريبي اسم تاني'])->assertStatus(202);
+        $row = collect($this->bearer($token)->getJson('/api/admin/queue')->json('data'))->firstWhere('type', 'edit');
+        $this->assertSame('gold', $row['place_badge']);
+        $this->assertArrayNotHasKey('badge_tier', $row);
+
+        // a revoke clears the tier with the rest of the badge
+        app(BadgeService::class)->revoke($p->fresh(), 'test', $o);
+        $this->assertNull($p->fresh()->badgeLevel());
+        $this->assertNull($p->fresh()->badge_tier);
     }
 
     public function test_the_scheduler_has_the_kyc_jobs(): void
