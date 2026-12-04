@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Providers;
+
+use App\Services\AuditLogger;
+use App\Services\IdentifierHasher;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\ServiceProvider;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->bind(IdentifierHasher::class, fn () => IdentifierHasher::fromConfig());
+        $this->app->bind(AuditLogger::class, fn ($app) => new AuditLogger($app->make(Request::class)));
+    }
+
+    public function boot(): void
+    {
+        RateLimiter::for('login', fn (Request $r) => [
+            Limit::perMinute(5)->by(mb_strtolower((string) $r->input('login')).'|'.$r->ip()),
+            Limit::perMinute(30)->by($r->ip()),
+        ]);
+        RateLimiter::for('register', fn (Request $r) => Limit::perHour(10)->by($r->ip()));
+
+        // Ability names the later phases will use. Roles come from the database on every request.
+        Gate::define('review-queue', fn ($u) => $u->role->canReview());
+        Gate::define('manage-users', fn ($u) => $u->role->canManageUsers());
+        Gate::define('own-places', fn ($u) => $u->role->canOwnPlaces());
+    }
+}
