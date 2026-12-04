@@ -44,6 +44,6 @@ status moves (paid or void), as before. A mistake is fixed by voiding and issuin
 `GET/POST /api/admin/coupons`, `POST /api/admin/coupons/{id}/enable|disable`, `GET /api/admin/coupons/{id}/redemptions`,
 `POST /api/admin/coupons/redeem` (`code`, `place_id`, optional `list_amount_minor`).
 
-## Not built
+## Decision (owner, 5 Dec 2026)
 
-Owners entering a code themselves. An admin applies the code for the place.
+Coupons are applied by an admin only. Owners do not enter codes themselves. This is decided and deliberately not built.
