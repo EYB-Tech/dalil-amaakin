@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Enums\ModerationStatus;
 use App\Enums\PlaceStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Area;
 use App\Models\Category;
 use App\Models\Governorate;
 use App\Models\Place;
+use App\Models\Review;
 use App\Services\OpeningHours;
 use Illuminate\Http\Response;
 
@@ -85,8 +87,10 @@ class PageController extends Controller
         $place->load(['category', 'area', 'governorate']);
 
         $hours = app(OpeningHours::class);
+        $reviews = Review::with('user')->where('place_id', $place->id)->where('status', ModerationStatus::Published)->latest()->limit(50)->get();
 
         return view('pages.place', ['place' => $place, 'pinned' => $place->location_status->value === 'pinned' && $place->latitude !== null,
+            'reviews' => $reviews, 'ratingAvg' => $reviews->count() ? round($reviews->avg('rating'), 1) : null, 'ratingCount' => $reviews->count(),
             'hours' => $hours->describe($place->id), 'openStatus' => $hours->status($place->id)]);
     }
 

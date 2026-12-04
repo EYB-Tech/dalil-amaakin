@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Enums\ClaimStatus;
+use App\Enums\ModerationStatus;
 use App\Enums\PlaceSource;
 use App\Enums\PlaceStatus;
 use App\Http\Controllers\Controller;
@@ -12,6 +13,7 @@ use App\Models\Claim;
 use App\Models\Governorate;
 use App\Models\Place;
 use App\Models\Report;
+use App\Models\Review;
 use App\Services\AuditLogger;
 use App\Services\NearbyService;
 use App\Services\OpeningHours;
@@ -77,7 +79,13 @@ class PlaceController extends Controller
         $hours = app(OpeningHours::class);
         $status = $hours->status($place->id);
 
-        return response()->json(['data' => self::present($place) + ['hours' => $hours->describe($place->id), 'open_now' => $status['open'] ?? null, 'open_until' => $status['until'] ?? null]]);
+        $reviews = Review::with('user')->where('place_id', $place->id)->where('status', ModerationStatus::Published)->latest()->limit(50)->get();
+
+        return response()->json(['data' => self::present($place) + [
+            'hours' => $hours->describe($place->id), 'open_now' => $status['open'] ?? null, 'open_until' => $status['until'] ?? null,
+            'rating_avg' => $reviews->count() ? round($reviews->avg('rating'), 1) : null, 'rating_count' => $reviews->count(),
+            'reviews' => $reviews->map(fn ($r) => ['id' => $r->id, 'rating' => $r->rating, 'body' => $r->body, 'author' => $r->user?->name, 'owner_reply' => $r->owner_reply, 'created_at' => $r->created_at->toDateString()])->all(),
+        ]]);
     }
 
     public function areas(): JsonResponse

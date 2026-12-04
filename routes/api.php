@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\KycController;
 use App\Http\Controllers\Api\OwnerPlaceController;
 use App\Http\Controllers\Api\PlaceController;
+use App\Http\Controllers\Api\ReviewController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('categories', [PlaceController::class, 'categories']);
@@ -15,6 +16,7 @@ Route::get('places/nearby', [PlaceController::class, 'nearby'])->middleware('thr
 Route::get('places', [PlaceController::class, 'index']);
 Route::get('places/{place}', [PlaceController::class, 'show'])->whereNumber('place');
 Route::post('places/{place}/reports', [PlaceController::class, 'report'])->whereNumber('place')->middleware('throttle:reports');
+Route::post('reviews/{review}/report', [ReviewController::class, 'report'])->whereNumber('review')->middleware('throttle:reports');
 
 Route::prefix('auth')->group(function () {
     Route::post('register', [AuthController::class, 'register'])->middleware('throttle:register');
@@ -31,6 +33,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('places/{place}', [OwnerPlaceController::class, 'update'])->whereNumber('place');
     Route::put('places/{place}/hours', [OwnerPlaceController::class, 'hours'])->whereNumber('place');
     Route::put('places/{place}/location', [OwnerPlaceController::class, 'pin'])->whereNumber('place');
+    Route::post('places/{place}/reviews', [ReviewController::class, 'store'])->whereNumber('place')->middleware('throttle:reviews');
+    Route::get('places/{place}/reviews', [ReviewController::class, 'index'])->whereNumber('place');
+    Route::put('places/{place}/reviews/{review}/reply', [ReviewController::class, 'reply'])->whereNumber('place')->whereNumber('review');
 
     Route::prefix('kyc/submissions')->middleware(['role:owner', 'json-only'])->group(function () {
         Route::get('consent', [KycController::class, 'consent']);
@@ -52,6 +57,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('queue', [ReviewQueueController::class, 'index']);
         Route::post('claims/{claim}/decision', [ReviewQueueController::class, 'claim']);
         Route::post('edits/{edit}/decision', [ReviewQueueController::class, 'edit']);
+        Route::post('reviews/{review}/decision', [ReviewQueueController::class, 'review'])->whereNumber('review');
+        Route::post('reports/{report}/decision', [ReviewQueueController::class, 'reportDecision'])->whereNumber('report');
     });
 
     Route::get('me', [AuthController::class, 'me']);

@@ -4,6 +4,12 @@ return [
     // Business-facing timezone (opening hours, "open now"). Storage and app.timezone stay UTC.
     'timezone' => 'Africa/Cairo',
 
+    'review' => [
+        // Words that reject a review before the manual queue (case-insensitive). Kept empty by default:
+        // links are always refused and the manual queue is the real control (PRD section 16).
+        'spam_words' => array_filter(array_map('trim', explode(',', (string) env('REVIEW_SPAM_WORDS', '')))),
+    ],
+
     'kyc' => [
         // Secret for salted HMAC-SHA256 of ID / register / tax numbers (PRD section 10).
         // Keep it in a secrets manager or a separate env var, never in the database or the repo.

@@ -3,12 +3,16 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Enums\CallbackResult;
+use App\Enums\ModerationStatus;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\BusinessAccount;
 use App\Models\Claim;
 use App\Models\KycSubmission;
 use App\Models\PlaceEdit;
+use App\Models\Report;
+use App\Models\Review;
+use App\Services\AuditLogger;
 use App\Services\ClaimService;
 use App\Services\Kyc\KycReviewService;
 use App\Services\PlaceEditService;
@@ -34,7 +38,17 @@ class ReviewQueueController extends Controller
             ? KycSubmission::with(['place', 'account'])->where('status', 'under_review')->orderBy('submitted_at')->get()->map(fn ($s) => $kyc->queueRow($s))
             : collect();
 
-        return response()->json(['data' => $claims->concat($edits)->concat($kycRows)->sortBy('created_at')->values()->all()]);
+        // Reviews and reports sit in the same queue (PRD section 16).
+        $reviews = Review::where('reviews.status', ModerationStatus::Pending->value)
+            ->join('places', 'places.id', '=', 'reviews.place_id')->join('users', 'users.id', '=', 'reviews.user_id')
+            ->select('reviews.id', 'reviews.created_at', 'reviews.rating', 'reviews.body', 'users.name as author', 'places.id as place_id', 'places.name as place_name', 'places.verified_until', 'places.badge_suspended_at', 'places.badge_tier')
+            ->get()->map(fn ($r) => ['type' => 'review'] + self::withBadge($r->toArray()));
+        $reports = Report::where('reports.status', 'open')
+            ->join('places', 'places.id', '=', 'reports.place_id')->leftJoin('reviews', 'reviews.id', '=', 'reports.review_id')
+            ->select('reports.id', 'reports.created_at', 'reports.reason', 'reports.review_id', 'reviews.rating as review_rating', 'reviews.body as review_body', 'places.id as place_id', 'places.name as place_name', 'places.verified_until', 'places.badge_suspended_at', 'places.badge_tier')
+            ->get()->map(fn ($r) => ['type' => 'report'] + self::withBadge($r->toArray()));
+
+        return response()->json(['data' => $claims->concat($edits)->concat($kycRows)->concat($reviews)->concat($reports)->sortBy('created_at')->values()->all()]);
     }
 
     /** Does the place show the verified badge right now? Replaces the raw columns so they never leave the server. */
@@ -58,6 +72,41 @@ class ReviewQueueController extends Controller
         $c = $svc->decide($claim, $request->user(), $v['decision'], CallbackResult::from($v['callback_result']), $v['reason'] ?? null);
 
         return response()->json(['id' => $c->id, 'status' => $c->status->value]);
+    }
+
+    /** Approve (publish) or reject a review. Rejecting needs a reason. */
+    public function review(Request $request, Review $review, AuditLogger $audit): JsonResponse
+    {
+        $v = $request->validate(['decision' => ['required', Rule::in(['approve', 'reject'])], 'reason' => ['nullable', 'string', 'max:1000']]);
+        abort_if($v['decision'] === 'reject' && blank($v['reason'] ?? null), 422, 'A reason is required.');
+
+        $ownerUser = BusinessAccount::whereKey($review->place->claimed_business_account_id)->value('user_id');
+        abort_if($ownerUser !== null && $ownerUser === $request->user()->id, 403, 'You cannot review content on a place you own.');
+
+        $before = ['status' => $review->status->value];
+        $status = $v['decision'] === 'approve' ? ModerationStatus::Published : ModerationStatus::Rejected;
+        $review->update(['status' => $status]);
+        $audit->record('review.moderated', $request->user(), $review, $before, ['status' => $status->value, 'reason' => $v['reason'] ?? null]);
+
+        return response()->json(['id' => $review->id, 'status' => $review->status->value]);
+    }
+
+    /** An actioned report on a review removes the review; a dismissed one keeps it. */
+    public function reportDecision(Request $request, Report $report, AuditLogger $audit): JsonResponse
+    {
+        $v = $request->validate(['decision' => ['required', Rule::in(['actioned', 'dismissed'])], 'reason' => ['nullable', 'string', 'max:1000']]);
+
+        $ownerUser = BusinessAccount::whereKey($report->place->claimed_business_account_id)->value('user_id');
+        abort_if($ownerUser !== null && $ownerUser === $request->user()->id, 403, 'You cannot review content on a place you own.');
+
+        $before = ['status' => $report->status->value];
+        $report->update(['status' => $v['decision']]);
+        if ($v['decision'] === 'actioned' && $report->review_id !== null) {
+            Review::whereKey($report->review_id)->update(['status' => ModerationStatus::Removed]);
+        }
+        $audit->record('report.decided', $request->user(), $report, $before, ['status' => $v['decision'], 'reason' => $v['reason'] ?? null]);
+
+        return response()->json(['id' => $report->id, 'status' => $report->status->value]);
     }
 
     public function edit(Request $request, PlaceEdit $edit, PlaceEditService $svc): JsonResponse
