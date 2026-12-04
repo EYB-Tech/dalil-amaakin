@@ -25,6 +25,12 @@ return [
             'second_callback' => true,
             'site_ownership' => true,
         ],
+        // Drop rules. Each one is its own switch: an upheld report ends gold, and gold is announced for renewal this
+        // many days before gold_until. Blue is never touched by either.
+        'rules' => [
+            'report_ends_gold' => true,
+            'renewal_notice_days' => 30,
+        ],
         'features' => [
             'branches' => false,
             'team_members' => false,

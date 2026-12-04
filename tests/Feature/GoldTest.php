@@ -187,6 +187,47 @@ class GoldTest extends TestCase
         $this->assertTrue($fresh->gold_until->lte($fresh->verified_until));
     }
 
+    public function test_an_upheld_report_ends_gold_and_blue_stays(): void
+    {
+        $place = $this->bluePlace();
+        app(BadgeService::class)->grantGold($place, now()->addMonths(12));
+        $rid = DB::table('reports')->insertGetId(['place_id' => $place->id, 'reason' => 'spam', 'status' => 'open', 'created_at' => now(), 'updated_at' => now()]);
+
+        $rev = User::factory()->role(UserRole::Reviewer)->create();
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($rev, 'sanctum')->postJson("/api/admin/reports/{$rid}/decision", ['decision' => 'actioned', 'reason' => 'مخالف'])->assertOk();
+
+        $this->assertSame('verified', $place->fresh()->badgeLevel());
+        $this->assertNull($place->fresh()->gold_until);
+    }
+
+    public function test_the_report_rule_can_be_switched_off_on_its_own(): void
+    {
+        config(['dalil.gold.rules.report_ends_gold' => false]);
+        $place = $this->bluePlace();
+        app(BadgeService::class)->grantGold($place, now()->addMonths(12));
+        $rid = DB::table('reports')->insertGetId(['place_id' => $place->id, 'reason' => 'spam', 'status' => 'open', 'created_at' => now(), 'updated_at' => now()]);
+        $rev = User::factory()->role(UserRole::Reviewer)->create();
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($rev, 'sanctum')->postJson("/api/admin/reports/{$rid}/decision", ['decision' => 'actioned'])->assertOk();
+        $this->assertSame('gold', $place->fresh()->badgeLevel());
+    }
+
+    public function test_the_owner_sees_a_gold_renewal_notice_before_gold_until(): void
+    {
+        [$owner, $place] = $this->ownerWithPlace();
+        $place->update(['verified_until' => now()->addMonths(6), 'verified_at' => now()->subDays(120), 'badge_tier' => 'verified']);
+        app(BadgeService::class)->grantGold($place->fresh(), now()->addDays(10));
+
+        $this->app['auth']->forgetGuards();
+        $row = collect($this->actingAs($owner, 'sanctum')->getJson('/api/me/places')->assertOk()->json('places'))->firstWhere('id', $place->id);
+        $this->assertTrue($row['gold_renewal_due']);
+
+        $place->fresh()->update(['gold_until' => now()->addDays(90)]);
+        $row = collect($this->actingAs($owner, 'sanctum')->getJson('/api/me/places')->assertOk()->json('places'))->firstWhere('id', $place->id);
+        $this->assertFalse($row['gold_renewal_due']);
+    }
+
     public function test_paid_features_are_off_until_approved(): void
     {
         foreach (['branches', 'team_members', 'bulk_edit', 'stats', 'queue_priority', 'report_reply', 'api'] as $f) {

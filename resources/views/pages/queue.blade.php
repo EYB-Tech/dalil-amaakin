@@ -47,7 +47,7 @@ async function load(){try{const d=await api.call('GET','/admin/queue');$('auth')
 $('do-login').onclick=async()=>{try{await api.login($('login').value,$('password').value);await load();}catch(x){$('auth-msg').textContent='البيانات غير صحيحة.';}};
 $('items').onclick=async(ev)=>{const op=ev.target.closest('[data-open]');
  if(op){const p=op.closest('[data-id]');const d=await api.call('GET','/admin/kyc/'+p.dataset.id);const g=d.gold;
-  const T={face_matches:'الوجه مطابق للهوية',id_valid:'الهوية سارية',no_tampering:'لا يوجد تعديل في الصور',names_match:'الأسماء متطابقة',place_matches:'بيانات المكان متطابقة',commercial_register:'سجل تجاري حديث واسم النشاط مطابق',premises_proof:'إثبات مقر على عنوان المكان'};
+  const T={face_matches:'الوجه مطابق للهوية',id_valid:'الهوية سارية',no_tampering:'لا يوجد تعديل في الصور',names_match:'الأسماء متطابقة',place_matches:'بيانات المكان متطابقة',commercial_register:'سجل تجاري حديث واسم النشاط مطابق',premises_proof:'إثبات مقر على عنوان المكان',blue_valid:'الشارة الزرقاء سارية',seasoning_clean:'لا بلاغ متخذ إجراء خلال آخر 180 يومًا',second_callback:'تأكيد تليفوني ثانٍ',site_ownership:'ملكية الموقع متأكدة'};
   const need=d.required_checklist.concat(g?Object.keys(g.reviewer_items).filter(k=>g.reviewer_items[k]):[]);
   p.querySelector('.checks').innerHTML=need.map(k=>`<label style="display:block;margin:4px 0"><input type="checkbox" class="ck" data-k="${k}" style="width:auto"> ${T[k]||k}</label>`).join('');
   const crit=g?Object.entries(g.criteria).map(([k,v])=>`<div class="meta">${v.ok?'✔':'✘'} ${T[k]||k}</div>`).join(''):'';

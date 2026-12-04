@@ -111,7 +111,12 @@ class OwnerPlaceController extends Controller
         abort_unless($acct, 403, 'Only business owners have places.');
 
         return response()->json([
-            'places' => Place::where('claimed_business_account_id', $acct->id)->orderBy('name')->get()->map(fn ($p) => PlaceController::present($p) + ['stats' => PlaceEvent::statsFor($p)])->all(),
+            'places' => Place::where('claimed_business_account_id', $acct->id)->orderBy('name')->get()->map(fn ($p) => PlaceController::present($p) + [
+                'stats' => PlaceEvent::statsFor($p),
+                // Gold renewal notice, its own rule: shown this many days before gold_until.
+                'gold_renewal_due' => $p->badge_tier === 'gold' && $p->gold_until !== null
+                    && $p->gold_until->isFuture() && $p->gold_until->lte(now()->addDays((int) config('dalil.gold.rules.renewal_notice_days', 30))),
+            ])->all(),
             'claims' => Claim::where('business_account_id', $acct->id)->join('places', 'places.id', '=', 'claims.place_id')
                 ->orderByDesc('claims.id')->get(['claims.id', 'claims.status', 'places.name as place_name'])->all(),
         ]);

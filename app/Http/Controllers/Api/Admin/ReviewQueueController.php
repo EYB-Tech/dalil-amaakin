@@ -15,6 +15,7 @@ use App\Models\Report;
 use App\Models\Review;
 use App\Services\AuditLogger;
 use App\Services\ClaimService;
+use App\Services\Kyc\BadgeService;
 use App\Services\Kyc\KycReviewService;
 use App\Services\PlaceEditService;
 use Illuminate\Http\JsonResponse;
@@ -98,7 +99,7 @@ class ReviewQueueController extends Controller
     }
 
     /** An actioned report on a review removes the review; a dismissed one keeps it. */
-    public function reportDecision(Request $request, Report $report, AuditLogger $audit): JsonResponse
+    public function reportDecision(Request $request, Report $report, AuditLogger $audit, BadgeService $badge): JsonResponse
     {
         $v = $request->validate(['decision' => ['required', Rule::in(['actioned', 'dismissed'])], 'reason' => ['nullable', 'string', 'max:1000']]);
 
@@ -111,6 +112,10 @@ class ReviewQueueController extends Controller
             Review::whereKey($report->review_id)->update(['status' => ModerationStatus::Removed]);
         }
         $audit->record('report.decided', $request->user(), $report, $before, ['status' => $v['decision'], 'reason' => $v['reason'] ?? null]);
+        // Gold drop rule, its own switch: an upheld report ends gold. Blue keeps its own dates.
+        if ($v['decision'] === 'actioned' && config('dalil.gold.rules.report_ends_gold')) {
+            $badge->endGold($report->place, 'upheld_report', $request->user());
+        }
 
         return response()->json(['id' => $report->id, 'status' => $report->status->value]);
     }
