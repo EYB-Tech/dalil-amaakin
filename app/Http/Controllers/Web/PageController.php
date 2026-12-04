@@ -16,6 +16,7 @@ use App\Models\Review;
 use App\Services\OpeningHours;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cache;
 
 class PageController extends Controller
 {
@@ -102,6 +103,14 @@ class PageController extends Controller
 
     public function sitemap(): Response
     {
+        // The id query is the slow part at 12k places; ten minutes of staleness is fine for a sitemap.
+        $xml = Cache::remember('sitemap.xml.'.md5(url('/')), 600, fn () => $this->buildSitemap());
+
+        return response($xml, 200, ['Content-Type' => 'application/xml']);
+    }
+
+    private function buildSitemap(): string
+    {
         $urls = ['/', '/nearby'];
         foreach (Category::all() as $c) {
             $urls[] = "/c/{$c->slug}";
@@ -112,16 +121,26 @@ class PageController extends Controller
                 $urls[] = "/g/{$g->slug}/{$a->slug}";
             }
         }
-        $this->places()->select('id')->orderBy('id')->each(function ($p) use (&$urls) {
-            $urls[] = "/places/{$p->id}";
-        });
-
+        // url() per entry is expensive at this size: build the prefix once and concatenate.
+        $base = rtrim(url('/'), '/');
         $xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
         foreach ($urls as $u) {
-            $xml .= '<url><loc>'.e(url($u)).'</loc></url>';
+            $xml .= '<url><loc>'.e($u === '/' ? url('/') : $base.$u).'</loc></url>';
         }
 
-        return response($xml.'</urlset>', 200, ['Content-Type' => 'application/xml']);
+        // One query for the ids, no models: the sitemap only needs the id. Chunking cost a
+        // round trip per 1000 places and gave nothing back at this table size.
+        $ids = Place::query()->where('status', PlaceStatus::Published)
+            ->whereIn('governorate_id', Governorate::where('is_active', true)->select('id'))
+            ->orderBy('id')->pluck('id');
+        $places = '';
+        foreach ($ids as $id) {
+            // ids are integers from the database, so they need no escaping.
+            $places .= '<url><loc>'.$base.'/places/'.(int) $id.'</loc></url>';
+        }
+        $xml .= $places;
+
+        return $xml.'</urlset>';
     }
 
     public function robots(): Response
