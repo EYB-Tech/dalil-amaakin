@@ -1,0 +1,49 @@
+// Owner screen for working hours. ISO weekdays (1 = Monday ... 7 = Sunday), shown Saturday first like the Egyptian week.
+(() => {
+  const $ = (i) => document.getElementById(i), e = api.esc;
+  const id = Number(location.pathname.split('/').pop());
+  const DAYS = [[6, 'السبت'], [7, 'الأحد'], [1, 'الاتنين'], [2, 'التلات'], [3, 'الأربع'], [4, 'الخميس'], [5, 'الجمعة']];
+  const slotHtml = (s) => `<div class="slot"><span>من</span><input type="time" class="o" value="${e(s.open)}"><span>إلى</span><input type="time" class="c" value="${e(s.close)}"><button type="button" class="btn ghost small rm">شيل</button></div>`;
+  function day(d, n, slots) {
+    return `<div class="dayrow" data-day="${d}"><strong>${n}</strong><div class="slots">${slots.map(slotHtml).join('')}<div><button type="button" class="btn ghost small add">أضف فترة</button><span class="meta closed-note"></span></div></div></div>`;
+  }
+  function note(row) { const n = row.querySelectorAll('.slot').length; row.querySelector('.closed-note').textContent = n ? '' : ' مقفول'; row.querySelector('.add').disabled = n >= 2; }
+  const excHtml = (x) => `<div class="excrow"><input type="date" class="d" value="${e(x.date)}"><label style="margin:0"><input type="checkbox" class="cl" ${x.closed ? 'checked' : ''} style="width:auto"> مقفول</label><input type="time" class="o" value="${e(x.open || '')}"><input type="time" class="c" value="${e(x.close || '')}"><input class="n" placeholder="ملاحظة" maxlength="100" value="${e(x.note || '')}"><button type="button" class="btn ghost small rmx">شيل</button></div>`;
+
+  function render(h) {
+    $('days').innerHTML = DAYS.map(([d, n]) => day(d, n, (h.weekly[d] || []))).join('');
+    document.querySelectorAll('.dayrow').forEach(note);
+    $('exc').innerHTML = h.exceptions.map(excHtml).join('');
+  }
+  $('days').addEventListener('click', (ev) => {
+    const row = ev.target.closest('.dayrow'); if (!row) return;
+    if (ev.target.closest('.add')) row.querySelector('.add').parentNode.insertAdjacentHTML('beforebegin', slotHtml({ open: '09:00', close: '17:00' }));
+    if (ev.target.closest('.rm')) ev.target.closest('.slot').remove();
+    note(row);
+  });
+  $('add-exc').onclick = () => $('exc').insertAdjacentHTML('beforeend', excHtml({ date: '', closed: true }));
+  $('exc').addEventListener('click', (ev) => { if (ev.target.closest('.rmx')) ev.target.closest('.excrow').remove(); });
+
+  $('save').onclick = async () => {
+    const weekly = {};
+    document.querySelectorAll('.dayrow').forEach((r) => {
+      const s = [...r.querySelectorAll('.slot')].map((x) => ({ open: x.querySelector('.o').value, close: x.querySelector('.c').value }));
+      if (s.length) weekly[r.dataset.day] = s;
+    });
+    const exceptions = [...document.querySelectorAll('.excrow')].map((x) => ({ date: x.querySelector('.d').value, closed: x.querySelector('.cl').checked, open: x.querySelector('.o').value || null, close: x.querySelector('.c').value || null, note: x.querySelector('.n').value || null }));
+    $('save').disabled = true; $('msg').textContent = '';
+    try { const d = await api.call('PUT', `/places/${id}/hours`, { weekly, exceptions }); render(d); $('msg').textContent = d.status ? (d.status.open ? 'اتحفظ. المكان مفتوح دلوقتي.' : 'اتحفظ. المكان مقفول دلوقتي.') : 'اتحفظ. مفيش مواعيد، فمش هتظهر حالة للمكان.'; }
+    catch (x) {
+      const m = x.data && x.data.errors ? Object.values(x.data.errors).flat().join(' ') : '';
+      $('msg').textContent = x.status === 403 ? 'المكان ده مش مسجّل باسمك.' : /overlap/i.test(m) ? 'في فترتين متداخلين. راجع المواعيد (الفترة اللي بعد نص الليل بتدخل في اليوم اللي بعده).' : /more than two/i.test(m) ? 'أقصى حاجة فترتين في اليوم.' : /same time/i.test(m) ? 'وقت الفتح والقفل مينفعش يبقوا نفس الوقت.' : 'راجع الخانات. كل فترة ليها وقت فتح وقفل، وكل يوم خاص ليه تاريخ.';
+    } finally { $('save').disabled = false; }
+  };
+
+  (async () => {
+    if (!api.token()) { $('gate').textContent = 'سجّل دخول الأول من صفحة صاحب المكان.'; $('gate').classList.remove('hidden'); return; }
+    try {
+      const d = (await api.call('GET', '/places/' + id)).data; $('name').textContent = 'مواعيد العمل: ' + d.name;
+      render(d.hours); $('app').classList.remove('hidden');
+    } catch (x) { $('gate').textContent = 'حصلت مشكلة. جرّب تاني.'; $('gate').classList.remove('hidden'); }
+  })();
+})();

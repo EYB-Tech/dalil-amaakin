@@ -154,6 +154,15 @@ class HoursTest extends TestCase
         $this->travelBack();
     }
 
+    public function test_owner_hours_page_renders_and_posts_to_the_hours_api_only(): void
+    {
+        $id = $this->insertPlace();
+        $this->get("/owner/hours/{$id}")->assertOk()->assertSee('/js/hours.js', false);
+        $js = file_get_contents(public_path('js/hours.js'));
+        $this->assertStringContainsString("'PUT', `/places/\${id}/hours`", $js);
+        $this->assertDoesNotMatchRegularExpression('/geolocation|latitude|longitude/i', $js);
+    }
+
     public function test_bad_hours_are_refused(): void
     {
         $id = $this->insertPlace();
