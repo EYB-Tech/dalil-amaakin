@@ -5,7 +5,7 @@
 <h1 id="name">مواعيد العمل</h1>
 <div id="gate" class="notice hidden"></div>
 <div id="app" class="hidden">
-    <div class="notice">المواعيد بتتحفظ فورًا. لو المكان بيقفل بعد نص الليل اكتب وقت القفل الأصغر (مثلًا من 18:00 إلى 02:00). 24 ساعة: من 00:00 إلى 23:59.</div>
+    <div class="notice">تُحفظ المواعيد فورًا. إذا كان المكان يُغلق بعد منتصف الليل، اكتب وقت الإغلاق الأصغر (مثلًا من 18:00 إلى 02:00). 24 ساعة: من 00:00 إلى 23:59.</div>
     <section class="panel"><div id="days"></div></section>
     <section class="panel"><h2 style="margin-top:0">إجازات وأيام خاصة</h2>
         <div id="exc"></div>

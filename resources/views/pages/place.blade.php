@@ -21,7 +21,7 @@
         @if($place->website)<dt>الموقع</dt><dd><a href="{{ $place->website }}" rel="nofollow noopener">{{ $place->website }}</a></dd>@endif
     </dl>
     @if($openStatus)
-        <p class="open-now {{ $openStatus['open'] ? 'is-open' : 'is-closed' }}"><strong>{{ $openStatus['open'] ? 'مفتوح الآن' : 'مقفول الآن' }}</strong>@if($openStatus['open']) · لحد {{ \Carbon\Carbon::createFromFormat('H:i', $openStatus['until'])->format('g:i') }} {{ $openStatus['until'] < '12:00' ? 'ص' : 'م' }}@endif</p>
+        <p class="open-now {{ $openStatus['open'] ? 'is-open' : 'is-closed' }}"><strong>{{ $openStatus['open'] ? 'مفتوح الآن' : 'مقفول الآن' }}</strong>@if($openStatus['open']) · حتى {{ \Carbon\Carbon::createFromFormat('H:i', $openStatus['until'])->format('g:i') }} {{ $openStatus['until'] < '12:00' ? 'ص' : 'م' }}@endif</p>
         @php($names = [6 => 'السبت', 7 => 'الأحد', 1 => 'الاتنين', 2 => 'التلات', 3 => 'الأربع', 4 => 'الخميس', 5 => 'الجمعة'])
         <details class="hours"><summary>مواعيد العمل</summary><dl>
             @foreach($names as $d => $n)<dt>{{ $n }}</dt><dd>@if(empty($hours['weekly'][$d]))مقفول@else{{ collect($hours['weekly'][$d])->map(fn ($s) => 'من '.$s['open'].' إلى '.$s['close'])->implode(' ، ') }}@endif</dd>@endforeach
@@ -97,7 +97,7 @@ document.querySelectorAll('.actions a').forEach(a=>{
  const k=a.href.startsWith('tel:')?'call':a.href.includes('wa.me')?'whatsapp':a.href.includes('directions')?'directions':null;
  if(k)a.addEventListener('click',()=>{try{navigator.sendBeacon('/api/places/{{ $place->id }}/events',new Blob([JSON.stringify({kind:k})],{type:'application/json'}));}catch(x){}});
 });
-document.getElementById('report').onclick=async()=>{const reason=prompt('إيه المشكلة في المكان ده؟');if(!reason)return;
+document.getElementById('report').onclick=async()=>{const reason=prompt('ما المشكلة في هذا المكان؟');if(!reason)return;
 const r=await fetch('/api/places/{{ $place->id }}/reports',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({reason})});
 alert(r.ok?'تم إرسال البلاغ، شكرًا.':'تعذّر إرسال البلاغ.');};
 </script>

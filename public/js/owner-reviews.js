@@ -21,13 +21,13 @@
     if (ev.target.closest('.save')) {
       const reply = box.querySelector('textarea').value.trim();
       if (!reply) { $('msg').textContent = 'اكتب الرد الأول.'; return; }
-      try { await api.call('PUT', `/places/${id}/reviews/${box.dataset.id}/reply`, { reply }); box.querySelector('.rtext').textContent = reply; box.querySelector('.reply').classList.remove('hidden'); $('msg').textContent = 'اتحفظ الرد.'; }
-      catch (x) { $('msg').textContent = x.status === 403 ? 'المكان ده مش مسجّل باسمك.' : 'مقدرناش نحفظ الرد.'; }
+      try { await api.call('PUT', `/places/${id}/reviews/${box.dataset.id}/reply`, { reply }); box.querySelector('.rtext').textContent = reply; box.querySelector('.reply').classList.remove('hidden'); $('msg').textContent = 'تم حفظ الرد.'; }
+      catch (x) { $('msg').textContent = x.status === 403 ? 'هذا المكان غير مسجّل باسمك.' : 'تعذّر حفظ الرد.'; }
     }
     if (ev.target.closest('.rep')) {
       const reason = prompt('اكتب سبب البلاغ:'); if (!reason) return;
-      try { await api.call('POST', `/reviews/${box.dataset.id}/report`, { reason }); $('msg').textContent = 'اتبعت البلاغ، شكرًا.'; }
-      catch (x) { $('msg').textContent = 'مقدرناش نبعت البلاغ.'; }
+      try { await api.call('POST', `/reviews/${box.dataset.id}/report`, { reason }); $('msg').textContent = 'تم إرسال البلاغ، شكرًا.'; }
+      catch (x) { $('msg').textContent = 'تعذّر إرسال البلاغ.'; }
     }
   });
   (async () => {
@@ -36,6 +36,6 @@
       const d = await api.call('GET', `/places/${id}`);
       $('name').textContent = 'التقييمات: ' + d.data.name;
       await load(); $('app').classList.remove('hidden');
-    } catch (x) { $('gate').textContent = 'حصلت مشكلة. جرّب تاني.'; $('gate').classList.remove('hidden'); }
+    } catch (x) { $('gate').textContent = 'حدثت مشكلة. حاول مرة أخرى.'; $('gate').classList.remove('hidden'); }
   })();
 })();

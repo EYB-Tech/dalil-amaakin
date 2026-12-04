@@ -11,7 +11,7 @@
     <label class="opt"><input type="radio" name="tier" value="verified"> موثّق: الأساسي + البطاقة الضريبية والسجل التجاري، ويديك شارة التوثيق</label>
     <h3>الموافقة</h3>
     <pre id="consent-text" class="consent" dir="auto"></pre>
-    <label class="opt"><input type="checkbox" id="consent"> قرأت النص ده وموافق</label>
+    <label class="opt"><input type="checkbox" id="consent"> قرأت هذا النص وأوافق</label>
     <div class="actions"><button class="btn primary" id="start" disabled>ابدأ</button></div>
     <p class="meta" id="start-msg"></p>
 </section>
@@ -32,7 +32,7 @@
     </div>
     <div class="actions hidden" id="rev-actions">
         <button class="btn primary" id="keep">تمام، ارفع</button>
-        <button class="btn ghost" id="retake">صوّر تاني</button>
+        <button class="btn ghost" id="retake">صوّر مرة أخرى</button>
     </div>
     <p class="meta" id="cap-msg" role="alert"></p>
     <canvas id="work" class="hidden"></canvas>
@@ -48,7 +48,7 @@
         <label>رقم السجل التجاري</label><input id="f-reg" autocomplete="off" dir="ltr">
         <label>الرقم الضريبي</label><input id="f-tax" autocomplete="off" dir="ltr">
     </div>
-    <div class="actions"><button class="btn primary" id="send">ابعت للمراجعة</button></div>
+    <div class="actions"><button class="btn primary" id="send">أرسل للمراجعة</button></div>
     <p class="meta" id="form-msg" role="alert"></p>
 </section>
 

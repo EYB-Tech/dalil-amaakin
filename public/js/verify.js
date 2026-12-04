@@ -28,7 +28,7 @@
   $('start').onclick = async () => {
     tier = document.querySelector('input[name=tier]:checked').value; $('start').disabled = true;
     try { sub = await api.call('POST', '/kyc/submissions', { place_id: placeId, tier, consent: true, consent_version: consentVersion }); queue = ORDER[tier]; idx = 0; await step(); }
-    catch (x) { $('start').disabled = false; $('start-msg').textContent = x.status === 409 ? 'عندك طلب توثيق مفتوح للمكان ده.' : x.status === 403 || x.status === 404 ? 'المكان ده مش مسجّل باسمك.' : x.status === 422 ? 'نص الموافقة اتحدّث. حدّث الصفحة.' : 'حصلت مشكلة.'; }
+    catch (x) { $('start').disabled = false; $('start-msg').textContent = x.status === 409 ? 'لديك طلب توثيق مفتوح لهذا المكان.' : x.status === 403 || x.status === 404 ? 'هذا المكان غير مسجّل باسمك.' : x.status === 422 ? 'نص الموافقة تغيّر. حدّث الصفحة.' : 'حدثت مشكلة.'; }
   };
 
   async function step() {
@@ -40,7 +40,7 @@
   }
   async function openCam() {
     stopCam(); $('preview').classList.add('hidden'); $('video').classList.remove('hidden'); $('rev-actions').classList.add('hidden'); $('cap-actions').classList.remove('hidden'); $('shoot').disabled = true;
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('live').textContent = 'المتصفح ده مش بيدعم الكاميرا. افتح الصفحة من موبايل حديث.'; return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('live').textContent = 'هذا المتصفح لا يدعم الكاميرا. افتح الصفحة من هاتف حديث.'; return; }
     try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1600 }, height: { ideal: 1200 } }, audio: false }); }
     catch (e) { $('live').className = 'live bad'; $('live').textContent = 'محتاجين إذن الكاميرا. فعّله من إعدادات المتصفح وحدّث الصفحة.'; return; }
     $('video').srcObject = stream; await $('video').play().catch(() => {});
@@ -59,9 +59,9 @@
     return { w, h, sharp: Q.sharpness(d, w, h), glare: queue[idx] !== 'selfie' && Q.hasGlare(d, w, h) };
   }
   function verdict(m) {
-    if (Math.min(m.w, m.h) < cfg.min_height || Math.max(m.w, m.h) < cfg.min_width) return ['bad', 'الصورة صغيرة. قرّب أو جرّب كاميرا تانية.'];
+    if (Math.min(m.w, m.h) < cfg.min_height || Math.max(m.w, m.h) < cfg.min_width) return ['bad', 'الصورة صغيرة. اقترب أكثر أو استخدم كاميرا أخرى.'];
     if (m.glare) return ['bad', 'في لمعة على المستند. ميّل شوية بعيد عن النور المباشر.'];
-    if (m.sharp < cfg.min_sharpness) return ['bad', 'الصورة مش واضحة. ثبّت إيدك وقرّب شوية.'];
+    if (m.sharp < cfg.min_sharpness) return ['bad', 'الصورة غير واضحة. ثبّت يدك واقترب قليلًا.'];
     return ['ok', 'الصورة واضحة. تقدر تصوّر.'];
   }
   function measureLive() { const g = grab(); if (!g) return; const [cls, msg] = verdict(measure(g)); $('live').className = 'live ' + cls; $('live').textContent = msg; $('shoot').disabled = cls !== 'ok'; }
@@ -71,7 +71,7 @@
     if (cls !== 'ok') { $('cap-msg').textContent = msg; return; }
     const url = g.c.toDataURL('image/jpeg', 0.85), b64 = url.slice(url.indexOf(',') + 1);
     const bytes = Math.floor(b64.length * 3 / 4) - (b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0);
-    if (bytes > cfg.max_bytes) { $('cap-msg').textContent = 'الصورة تقيلة. قرّب من المستند وجرّب تاني.'; return; }
+    if (bytes > cfg.max_bytes) { $('cap-msg').textContent = 'حجم الصورة كبير. اقترب من المستند وحاول مرة أخرى.'; return; }
     shot = { url, meta: { width: m.w, height: m.h, bytes, sharpness: m.sharp, glare: m.glare } };
     clearInterval(timer); $('preview').src = url; $('preview').classList.remove('hidden'); $('video').classList.add('hidden');
     $('cap-actions').classList.add('hidden'); $('rev-actions').classList.remove('hidden'); $('cap-msg').textContent = '';
@@ -82,7 +82,7 @@
     try { sub = await api.call('POST', `/kyc/submissions/${sub.id}/files`, { kind: queue[idx], image: shot.url, capture_meta: shot.meta }); idx++; $('keep').disabled = false; await step(); }
     catch (x) {
       $('keep').disabled = false; const e = x.data && x.data.errors;
-      $('cap-msg').textContent = x.status === 429 ? 'محاولات كتير. استنى دقيقة.' : e && e.image ? 'الصورة اترفضت (' + (/blurry/.test(e.image[0]) ? 'مش واضحة' : /glare/.test(e.image[0]) ? 'لمعة' : /two different/.test(e.image[0]) ? 'نفس الصورة لمستندين' : 'مش مطابقة للشروط') + '). صوّر تاني.' : 'حصلت مشكلة في الرفع. جرّب تاني.';
+      $('cap-msg').textContent = x.status === 429 ? 'محاولات كثيرة. انتظر دقيقة.' : e && e.image ? 'رُفضت الصورة (' + (/blurry/.test(e.image[0]) ? 'غير واضحة' : /glare/.test(e.image[0]) ? 'انعكاس ضوء' : /two different/.test(e.image[0]) ? 'الصورة نفسها لمستندين' : 'غير مطابقة للشروط') + '). صوّر مرة أخرى.' : 'حدثت مشكلة في الرفع. حاول مرة أخرى.';
       if (e) { shot = null; }
     }
   };
@@ -92,7 +92,7 @@
     if (tier === 'verified') Object.assign(body, { register_no: $('f-reg').value.trim(), tax_no: $('f-tax').value.trim(), business_name_on_register: $('f-bname').value.trim() });
     $('send').disabled = true;
     try { await api.call('POST', `/kyc/submissions/${sub.id}/submit`, body); show('s-done'); }
-    catch (x) { $('send').disabled = false; const e = (x.data && x.data.errors) || {}; $('form-msg').textContent = e.owner_id_number ? 'رقم البطاقة لازم 14 رقم.' : x.status === 422 ? 'راجع البيانات. كل الخانات مطلوبة.' : 'حصلت مشكلة.'; }
+    catch (x) { $('send').disabled = false; const e = (x.data && x.data.errors) || {}; $('form-msg').textContent = e.owner_id_number ? 'رقم البطاقة لازم 14 رقم.' : x.status === 422 ? 'راجع البيانات. كل الخانات مطلوبة.' : 'حدثت مشكلة.'; }
   };
   init();
 })();

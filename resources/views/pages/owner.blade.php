@@ -27,12 +27,12 @@ async function load(){
       +d.claims.filter(c=>c.status==='pending').map(c=>`<div class="card"><div><h3>${e(c.place_name)}</h3><div class="meta">طلب الملكية في انتظار مكالمة التأكيد</div></div></div>`).join(''))||'<div class="meta">لا توجد أماكن لديك بعد.</div>';
   }catch(x){if(x.status===401||x.status===403){api.logout();$('auth').classList.remove('hidden');$('app').classList.add('hidden');}}
 }
-$('do-login').onclick=async()=>{try{await api.login($('login').value,$('password').value);await load();}catch(x){$('auth-msg').textContent=x.status===429?'محاولات كتير. استنى دقيقة.':'البيانات غلط.';}};
+$('do-login').onclick=async()=>{try{await api.login($('login').value,$('password').value);await load();}catch(x){$('auth-msg').textContent=x.status===429?'محاولات كثيرة. انتظر دقيقة.':'البيانات غير صحيحة.';}};
 $('logout').onclick=()=>{api.logout();location.reload();};
 let t;$('q').oninput=()=>{clearTimeout(t);t=setTimeout(async()=>{const q=$('q').value.trim();if(q.length<2){$('found').innerHTML='';return;}
   const d=await api.call('GET','/places?q='+encodeURIComponent(q));
   $('found').innerHTML=d.data.map(p=>`<div class="card"><div><h3>${e(p.name)}</h3><div class="meta">${e(p.address_text||'')}</div></div>${p.claimed?'<span class="meta">له مالك</span>':`<button class="btn primary small" data-claim="${p.id}">هذا مكاني</button>`}</div>`).join('')||'<div class="meta">لا توجد نتائج. يمكنك إضافة المكان من لوحة المالك لاحقًا.</div>';},300);};
-$('found').onclick=async(ev)=>{const b=ev.target.closest('[data-claim]');if(!b)return;try{await api.call('POST',`/places/${b.dataset.claim}/claims`,{});b.outerHTML='<span class="meta">اتبعت الطلب</span>';load();}catch(x){alert(x.data?.errors?.place?.[0]||x.message);}};
+$('found').onclick=async(ev)=>{const b=ev.target.closest('[data-claim]');if(!b)return;try{await api.call('POST',`/places/${b.dataset.claim}/claims`,{});b.outerHTML='<span class="meta">تم إرسال الطلب</span>';load();}catch(x){alert(x.data?.errors?.place?.[0]||x.message);}};
 if(api.token())load();
 </script>
 @endpush

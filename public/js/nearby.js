@@ -18,7 +18,7 @@
     fallback.classList.add('hidden');
     status.classList.add('hidden');
     if (data.accuracy_warning) {
-      status.textContent = `دقة الموقع ضعيفة (حوالي ${Math.round(accuracy)} متر). لو النتايج مش مظبوطة اختار منطقتك.`;
+      status.textContent = `دقة الموقع ضعيفة (حوالي ${Math.round(accuracy)} متر). إذا كانت النتائج غير دقيقة، اختر منطقتك.`;
       status.classList.remove('hidden');
     }
     if (data.outside_coverage) return showFallback('موقعك برّه المحافظة المتاحة حاليًا. اختار منطقة من المتاح.');
@@ -52,7 +52,7 @@
   }
 
   function locate() {
-    if (!navigator.geolocation) return showFallback('متصفحك مش بيدعم تحديد الموقع.');
+    if (!navigator.geolocation) return showFallback('متصفحك لا يدعم تحديد الموقع.');
     status.textContent = 'بنحدد موقعك...';
     status.classList.remove('hidden');
     navigator.geolocation.getCurrentPosition(search, (err) => {

@@ -44,7 +44,7 @@
     try { const d = await api.call('PUT', `/places/${id}/hours`, { weekly, exceptions }); render(d); $('msg').textContent = d.status ? (d.status.open ? 'تم الحفظ. المكان مفتوح الآن.' : 'تم الحفظ. المكان مقفول الآن.') : 'تم الحفظ. لا توجد مواعيد، لذلك لن تظهر حالة للمكان.'; }
     catch (x) {
       const m = x.data && x.data.errors ? Object.values(x.data.errors).flat().join(' ') : '';
-      $('msg').textContent = x.status === 403 ? 'المكان ده مش مسجّل باسمك.' : /overlap/i.test(m) ? 'في فترتين متداخلتين. راجع المواعيد (الفترة اللي بعد نص الليل بتدخل في اليوم اللي بعده).' : /more than two/i.test(m) ? 'أقصى حاجة فترتين في اليوم.' : /same time/i.test(m) ? 'وقت الفتح والقفل مينفعش يبقوا نفس الوقت.' : 'راجع الخانات. كل فترة ليها وقت فتح وقفل، وكل يوم خاص ليه تاريخ.';
+      $('msg').textContent = x.status === 403 ? 'هذا المكان غير مسجّل باسمك.' : /overlap/i.test(m) ? 'توجد فترتان متداخلتان. راجع المواعيد (الفترة التي تتجاوز منتصف الليل تُحسب لليوم التالي).' : /more than two/i.test(m) ? 'الحد الأقصى فترتان في اليوم.' : /same time/i.test(m) ? 'لا يمكن أن يتطابق وقت الفتح مع وقت الإغلاق.' : 'راجع الخانات. لكل فترة وقت فتح ووقت إغلاق، ولكل يوم خاص تاريخ.';
     } finally { $('save').disabled = false; }
   };
 
@@ -53,6 +53,6 @@
     try {
       const d = (await api.call('GET', '/places/' + id)).data; $('name').textContent = 'مواعيد العمل: ' + d.name;
       render(d.hours); $('app').classList.remove('hidden');
-    } catch (x) { $('gate').textContent = 'حصلت مشكلة. جرّب تاني.'; $('gate').classList.remove('hidden'); }
+    } catch (x) { $('gate').textContent = 'حدثت مشكلة. حاول مرة أخرى.'; $('gate').classList.remove('hidden'); }
   })();
 })();

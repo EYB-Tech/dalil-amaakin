@@ -22,8 +22,8 @@ function put(lat,lng){if(!marker){marker=L.marker([lat,lng],{draggable:true}).ad
 map.on('click',(e)=>put(e.latlng.lat,e.latlng.lng));
 $('gps').onclick=()=>navigator.geolocation?navigator.geolocation.getCurrentPosition((p)=>{map.setView([p.coords.latitude,p.coords.longitude],18);put(p.coords.latitude,p.coords.longitude);},()=>{$('msg').textContent='لا يوجد إذن للموقع. اضغط على الخريطة لتحديد مكان المحل.';},{enableHighAccuracy:true,timeout:8000}):0;
 $('confirm').onclick=async()=>{const {lat,lng}=marker.getLatLng();try{const d=await api.call('PUT',`/places/${id}/location`,{latitude:lat,longitude:lng});
- $('msg').textContent=d.needs_review?`الفرق عن الموقع المسجّل ${d.drift_m} متر، فالتعديل رايح للمراجعة والمكان مؤقتًا مش بيظهر في «الأقرب».`:'اتبعت للمراجعة. هيظهر في «الأقرب» بعد الاعتماد.';$('confirm').disabled=true;}
- catch(x){$('msg').textContent=x.status===403?'المكان ده مش مسجّل باسمك.':x.status===401?'سجّل دخول الأول من صفحة صاحب المكان.':'حصلت مشكلة.';}};
+ $('msg').textContent=d.needs_review?`الفرق عن الموقع المسجّل ${d.drift_m} متر، لذلك سيذهب التعديل للمراجعة ولن يظهر المكان مؤقتًا في «الأقرب».`:'تم الإرسال للمراجعة. سيظهر في «الأقرب» بعد الاعتماد.';$('confirm').disabled=true;}
+ catch(x){$('msg').textContent=x.status===403?'هذا المكان غير مسجّل باسمك.':x.status===401?'سجّل الدخول أولًا من صفحة صاحب المكان.':'حدثت مشكلة.';}};
 (async()=>{try{const d=await (await fetch('/api/places/'+id)).json();if(d.data){$('name').textContent='تثبيت موقع: '+d.data.name;if(d.data.latitude){map.setView([d.data.latitude,d.data.longitude],16);L.circleMarker([d.data.latitude,d.data.longitude],{radius:8,color:'#b45309'}).addTo(map).bindTooltip('الموقع المسجّل حاليًا');}}}catch(e){}})();
 </script>
 @endpush

@@ -10,7 +10,7 @@ class UiToneTest extends TestCase
     /** The UI speaks simple Modern Standard Arabic. Colloquial words must not come back. */
     public function test_ui_strings_use_no_colloquial_words(): void
     {
-        $banned = ['مفيش', 'لسه', 'بتظهر', 'ضيف', 'عايز', 'كده'];
+        $banned = ['مفيش', 'لسه', 'بتظهر', 'ضيف', 'عايز', 'كده', 'اتحفظ', 'استنى', 'مقدرناش', 'مينفعش', 'ده', 'دي', 'حاجة', 'كتير', 'تاني', 'تانية', 'غلط', 'بيظهر', 'بتبان', 'هيظهر', 'اتبعت', 'لحد', 'رايح', 'فاضي'];
         $files = array_merge(
             File::glob(resource_path('views/**/*.blade.php')),
             File::glob(public_path('js/*.js')),
