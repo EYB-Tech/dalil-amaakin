@@ -58,4 +58,3 @@ class SeoTest extends TestCase
             ->assertSee('<meta name="twitter:card" content="summary">', false);
     }
 }
-
