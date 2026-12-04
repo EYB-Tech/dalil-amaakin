@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'صاحب مكان - دليل الأماكن')
 @section('content')
-@push('head')<style>.stats{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.stat{display:inline-flex;flex-direction:column;align-items:center;white-space:nowrap;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:6px 14px}.stat b{font-size:18px}</style>@endpush
+@push('head')<style>#mine .card,#found .card{flex-direction:column;align-items:stretch}.stats{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.stat{display:inline-flex;flex-direction:column;align-items:center;white-space:nowrap;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:6px 14px}.stat b{font-size:18px}</style>@endpush
 <h1>لصاحب مكان</h1>
 <section class="panel" id="auth">
     <label>الإيميل أو الموبايل</label><input id="login" autocomplete="username" dir="ltr">
