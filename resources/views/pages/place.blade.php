@@ -38,7 +38,7 @@
 </div>
 @if($photos->count())
 <div class="panel"><h2 style="margin-top:0">الصور</h2><div id="gallery">
-    @foreach($photos as $ph)<a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($ph->storage_key) }}" target="_blank" rel="noopener"><img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($ph->storage_key) }}" alt="{{ $place->name }}" loading="lazy"></a>@endforeach
+    @foreach($photos as $ph)<a href="/storage/{{ $ph->storage_key }}" target="_blank" rel="noopener"><img src="/storage/{{ $ph->storage_key }}" alt="{{ $place->name }}" loading="lazy"></a>@endforeach
 </div></div>
 @endif
 <div class="panel" id="reviews">
