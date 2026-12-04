@@ -1,7 +1,16 @@
 <?php
 
+use App\Http\Controllers\Web\PageController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::get('/', [PageController::class, 'home']);
+Route::get('/nearby', [PageController::class, 'nearby']);
+Route::get('/c/{category:slug}', [PageController::class, 'category']);
+Route::get('/g/{governorate:slug}', [PageController::class, 'governorate']);
+Route::get('/g/{governorate:slug}/{area}', [PageController::class, 'area']);
+Route::get('/places/{place}', [PageController::class, 'place'])->whereNumber('place');
+Route::get('/sitemap.xml', [PageController::class, 'sitemap']);
+Route::get('/offline', [PageController::class, 'offline']);
+Route::view('/owner', 'pages.owner');
+Route::view('/owner/pin/{place}', 'pages.pin')->whereNumber('place');
+Route::view('/admin/queue', 'pages.queue');

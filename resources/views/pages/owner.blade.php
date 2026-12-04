@@ -1,0 +1,37 @@
+@extends('layouts.app')
+@section('title', 'صاحب مكان - دليل الأماكن')
+@section('content')
+<h1>لصاحب مكان</h1>
+<section class="panel" id="auth">
+    <label>الإيميل أو الموبايل</label><input id="login" autocomplete="username" dir="ltr">
+    <label>كلمة السر</label><input id="password" type="password" autocomplete="current-password" dir="ltr">
+    <div class="actions"><button class="btn primary" id="do-login">دخول</button></div>
+    <p class="meta" id="auth-msg"></p>
+</section>
+<div id="app" class="hidden">
+    <section class="panel"><h2 style="margin-top:0">أماكني</h2><div id="mine"></div></section>
+    <section class="panel"><h2 style="margin-top:0">هذا مكاني</h2>
+        <p class="meta" style="margin-top:0">دوّر على اسم مكانك. بعد طلب الملكية، المراجع هيتصل بالرقم المنشور للمكان للتأكيد قبل الاعتماد.</p>
+        <input id="q" placeholder="اسم المكان"><div id="found" style="margin-top:10px"></div></section>
+    <div class="actions"><button class="btn ghost small" id="logout">خروج</button></div>
+</div>
+@endsection
+@push('scripts')
+<script src="/js/api.js"></script>
+<script>
+const $=(i)=>document.getElementById(i),e=api.esc;
+async function load(){
+  try{const d=await api.call('GET','/me/places');$('auth').classList.add('hidden');$('app').classList.remove('hidden');
+    $('mine').innerHTML=(d.places.map(p=>`<div class="card"><div><h3>${e(p.name)}</h3><div class="meta">${p.location_status==='pinned'?'الموقع مثبّت':p.location_status==='needs_review'?'الموقع في المراجعة':'الموقع لسه مش مثبّت'}</div></div><a class="btn primary small" href="/owner/pin/${p.id}">ثبّت الموقع</a></div>`).join('')
+      +d.claims.filter(c=>c.status==='pending').map(c=>`<div class="card"><div><h3>${e(c.place_name)}</h3><div class="meta">طلب الملكية في انتظار مكالمة التأكيد</div></div></div>`).join(''))||'<div class="meta">لسه ماعندكش أماكن.</div>';
+  }catch(x){if(x.status===401||x.status===403){api.logout();$('auth').classList.remove('hidden');$('app').classList.add('hidden');}}
+}
+$('do-login').onclick=async()=>{try{await api.login($('login').value,$('password').value);await load();}catch(x){$('auth-msg').textContent=x.status===429?'محاولات كتير. استنى دقيقة.':'البيانات غلط.';}};
+$('logout').onclick=()=>{api.logout();location.reload();};
+let t;$('q').oninput=()=>{clearTimeout(t);t=setTimeout(async()=>{const q=$('q').value.trim();if(q.length<2){$('found').innerHTML='';return;}
+  const d=await api.call('GET','/places?q='+encodeURIComponent(q));
+  $('found').innerHTML=d.data.map(p=>`<div class="card"><div><h3>${e(p.name)}</h3><div class="meta">${e(p.address_text||'')}</div></div>${p.claimed?'<span class="meta">له مالك</span>':`<button class="btn primary small" data-claim="${p.id}">هذا مكاني</button>`}</div>`).join('')||'<div class="meta">مفيش نتايج. تقدر تضيف المكان من لوحة المالك لاحقًا.</div>';},300);};
+$('found').onclick=async(ev)=>{const b=ev.target.closest('[data-claim]');if(!b)return;try{await api.call('POST',`/places/${b.dataset.claim}/claims`,{});b.outerHTML='<span class="meta">اتبعت الطلب</span>';load();}catch(x){alert(x.data?.errors?.place?.[0]||x.message);}};
+if(api.token())load();
+</script>
+@endpush

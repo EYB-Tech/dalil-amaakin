@@ -1,0 +1,117 @@
+<?php
+
+namespace App\Http\Controllers\Web;
+
+use App\Enums\PlaceStatus;
+use App\Http\Controllers\Controller;
+use App\Models\Area;
+use App\Models\Category;
+use App\Models\Governorate;
+use App\Models\Place;
+use Illuminate\Http\Response;
+
+class PageController extends Controller
+{
+    private function active()
+    {
+        return Governorate::where('is_active', true)->with(['areas' => fn ($q) => $q->orderBy('name_ar')])->orderBy('name_ar')->get();
+    }
+
+    /** Public listings: published places in active governorates only. */
+    private function places()
+    {
+        return Place::with(['category', 'area'])->where('status', PlaceStatus::Published)
+            ->whereIn('governorate_id', Governorate::where('is_active', true)->select('id'));
+    }
+
+    public function home()
+    {
+        return view('pages.home', ['categories' => Category::orderBy('sort_order')->get(), 'governorates' => $this->active()]);
+    }
+
+    public function nearby()
+    {
+        return view('pages.nearby', ['categories' => Category::orderBy('sort_order')->get(), 'governorates' => $this->active()]);
+    }
+
+    public function category(Category $category)
+    {
+        $places = $this->places()->where('category_id', $category->id)->orderBy('name')->limit(100)->get();
+
+        return view('pages.list', ['title' => $category->name_ar, 'crumb' => $category->name_ar, 'places' => $places,
+            'description' => "{$category->name_ar}: أماكن منشورة في دليل الأماكن مع العنوان ورقم التليفون."]);
+    }
+
+    public function governorate(Governorate $governorate)
+    {
+        abort_unless($governorate->is_active, 404);
+
+        return $this->listing($governorate, null, request('category'));
+    }
+
+    public function area(Governorate $governorate, string $area)
+    {
+        abort_unless($governorate->is_active, 404);
+        $areaModel = Area::where('governorate_id', $governorate->id)->where('slug', $area)->firstOrFail();
+
+        return $this->listing($governorate, $areaModel, request('category'));
+    }
+
+    private function listing(Governorate $g, ?Area $area, ?string $categorySlug)
+    {
+        $cat = $categorySlug ? Category::where('slug', $categorySlug)->first() : null;
+        $q = $this->places()->where('governorate_id', $g->id);
+        $base = $area ? "/g/{$g->slug}/{$area->slug}" : "/g/{$g->slug}";
+        if ($area) {
+            $q->where('area_id', $area->id);
+        }
+        if ($cat) {
+            $q->where('category_id', $cat->id);
+        }
+        $title = ($cat ? $cat->name_ar.' في ' : 'أماكن في ').($area ? $area->name_ar.'، ' : '').$g->name_ar;
+        $filters = [['label' => 'الكل', 'url' => $base, 'on' => ! $cat]];
+        foreach (Category::orderBy('sort_order')->get() as $c) {
+            $filters[] = ['label' => $c->name_ar, 'url' => $base.'?category='.$c->slug, 'on' => $cat?->id === $c->id];
+        }
+
+        return view('pages.list', ['title' => $title, 'crumb' => $title, 'places' => $q->orderBy('name')->limit(100)->get(), 'filters' => $filters,
+            'description' => "{$title}: قايمة أماكن مع العنوان ورقم التليفون."]);
+    }
+
+    public function place(Place $place)
+    {
+        abort_unless($place->status === PlaceStatus::Published && $place->governorate->is_active, 404);
+        $place->load(['category', 'area', 'governorate']);
+
+        return view('pages.place', ['place' => $place, 'pinned' => $place->location_status->value === 'pinned' && $place->latitude !== null]);
+    }
+
+    public function sitemap(): Response
+    {
+        $urls = ['/', '/nearby'];
+        foreach (Category::all() as $c) {
+            $urls[] = "/c/{$c->slug}";
+        }
+        foreach ($this->active() as $g) {
+            $urls[] = "/g/{$g->slug}";
+            foreach ($g->areas as $a) {
+                $urls[] = "/g/{$g->slug}/{$a->slug}";
+            }
+        }
+        $this->places()->select('id')->orderBy('id')->each(function ($p) use (&$urls) {
+            $urls[] = "/places/{$p->id}";
+        });
+
+        $xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
+        foreach ($urls as $u) {
+            $xml .= '<url><loc>'.e(url($u)).'</loc></url>';
+        }
+
+        return response($xml.'</urlset>', 200, ['Content-Type' => 'application/xml']);
+    }
+
+    public function offline()
+    {
+        return view('pages.offline');
+    }
+}
