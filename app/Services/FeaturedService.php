@@ -60,7 +60,8 @@ final class FeaturedService
             ->when($categoryId, fn ($q) => $q->where('category_id', $categoryId))
             ->when($governorateId, fn ($q) => $q->where('governorate_id', $governorateId))
             ->when($areaId, fn ($q) => $q->where('area_id', $areaId))
-            ->inRandomOrder()->limit($limit)->get();
+            ->inRandomOrder()->limit($limit)->get()
+            ->tap(fn ($rows) => app(FeaturedStats::class)->impressions($rows->pluck('id')->all(), request()->ip()));
     }
 
     public function maxForCategory(): int

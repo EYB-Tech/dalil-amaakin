@@ -34,6 +34,7 @@
 <footer class="foot">بيانات تجريبية في هذه النسخة. دليل الأماكن</footer>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');</script>
 <script src="/js/badge.js"></script>
+<script src="/js/featured-click.js" defer></script>
 @stack('scripts')
 </body>
 </html>

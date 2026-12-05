@@ -12,6 +12,7 @@ use App\Models\PlaceEvent;
 use App\Services\AuditLogger;
 use App\Services\FeaturedService;
 use App\Services\FeaturedSettings;
+use App\Services\FeaturedStats;
 use App\Services\Kyc\BadgeService;
 use App\Services\OpeningHours;
 use App\Services\PeerComparison;
@@ -118,6 +119,7 @@ class OwnerPlaceController extends Controller
             'places' => Place::where('claimed_business_account_id', $acct->id)->orderBy('name')->get()->map(fn ($p) => PlaceController::present($p) + [
                 'stats' => PlaceEvent::statsFor($p),
                 'featured' => $this->featuredInfo($p),
+                'featured_stats' => app(FeaturedStats::class)->last30($p),
                 // Gold renewal notice, its own rule: shown this many days before gold_until.
                 'gold_renewal_due' => $p->badge_tier === 'gold' && $p->gold_until !== null
                     && $p->gold_until->isFuture() && $p->gold_until->lte(now()->addDays((int) config('dalil.gold.rules.renewal_notice_days', 30))),

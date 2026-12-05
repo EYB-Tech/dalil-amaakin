@@ -28,7 +28,7 @@
       return;
     }
     const card = (p, ad) => `
-      <div class="card"><div><h3><a href="/places/${p.id}">${esc(p.name)}</a>${ad ? '<span class="tag ad">مميز</span>' : ''}${p.verified ? verifiedBadge(p.badge) : ''}${p.open_now === true ? '<span class="tag">مفتوح</span>' : p.open_now === false ? '<span class="tag closed">مغلق</span>' : ''}</h3>
+      <div class="card"><div><h3><a href="/places/${p.id}"${ad ? ` data-fc="${p.id}"` : ''}>${esc(p.name)}</a>${ad ? '<span class="tag ad">مميز</span>' : ''}${p.verified ? verifiedBadge(p.badge) : ''}${p.open_now === true ? '<span class="tag">مفتوح</span>' : p.open_now === false ? '<span class="tag closed">مغلق</span>' : ''}</h3>
       <div class="meta">${esc(p.address_text || '')}</div></div>
       <div style="display:flex;gap:8px;align-items:center"><span class="dist">${km(p.distance_m)}</span>
       <a class="btn ghost small" href="https://www.openstreetmap.org/?mlat=${p.latitude}&mlon=${p.longitude}#map=18/${p.latitude}/${p.longitude}" rel="noopener">خريطة</a></div></div>`;

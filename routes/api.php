@@ -23,6 +23,7 @@ Route::get('places', [PlaceController::class, 'index']);
 Route::get('places/{place}', [PlaceController::class, 'show'])->whereNumber('place');
 Route::post('places/{place}/reports', [PlaceController::class, 'report'])->whereNumber('place')->middleware('throttle:reports');
 Route::post('places/{place}/events', [PlaceController::class, 'event'])->whereNumber('place')->middleware('throttle:events');
+Route::post('places/{place}/featured-click', [PlaceController::class, 'featuredClick'])->whereNumber('place')->middleware('throttle:events');
 Route::post('reviews/{review}/report', [ReviewController::class, 'report'])->whereNumber('review')->middleware('throttle:reports');
 
 Route::prefix('auth')->group(function () {

@@ -62,7 +62,10 @@ final class NearbyService
         }
         shuffle($rows);
 
-        return array_map(fn ($r) => $this->present($r, $status) + ['featured' => true], array_slice($rows, 0, $max));
+        $shown = array_slice($rows, 0, $max);
+        app(FeaturedStats::class)->impressions(array_map(fn ($r) => (int) $r->id, $shown), request()->ip());
+
+        return array_map(fn ($r) => $this->present($r, $status) + ['featured' => true], $shown);
     }
 
     /** @param array<int, array<string, mixed>> $status */

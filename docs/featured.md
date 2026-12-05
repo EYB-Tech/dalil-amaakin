@@ -42,4 +42,13 @@ Owners see `featured` (active, kind, ends_at, renewal_due) per place in `GET /ap
 
 ## Not built
 
-Impression and click counters for featured placements, and automatic renewal.
+Automatic renewal.
+
+## Impressions and clicks
+
+Table `featured_stats`: one row per place per Cairo day, with `impressions` and `clicks`. Nothing about the visitor is stored.
+
+- An impression is counted when a place is actually served in a Featured slot (category and area pages, and the "nearest" API).
+- A click is a tap on a card inside a Featured slot (`POST /api/places/{id}/featured-click`, sent by `public/js/featured-click.js`). It counts only while the place is featured right now.
+- Each is counted once per visitor per place per hour. A visitor is a hash of IP and hour kept in the cache for that hour, never in the database.
+- The owner sees the last 30 days and the click rate on the place card (`featured_stats` in `GET /api/me/places`). Bots that do not run JavaScript never produce clicks, but a crawler can produce impressions; the hourly dedupe limits that.

@@ -19,6 +19,7 @@ use App\Models\Report;
 use App\Models\Review;
 use App\Services\AuditLogger;
 use App\Services\FeaturedService;
+use App\Services\FeaturedStats;
 use App\Services\NearbyService;
 use App\Services\OpeningHours;
 use Illuminate\Http\JsonResponse;
@@ -140,6 +141,15 @@ class PlaceController extends Controller
         abort_unless($place->status === PlaceStatus::Published, 404);
         $v = $request->validate(['kind' => ['required', Rule::in(['call', 'whatsapp', 'directions'])]]);
         PlaceEvent::record($place, PlaceEventKind::from($v['kind']), (string) $request->ip());
+
+        return response()->json(['ok' => true], 201);
+    }
+
+    /** A tap on a Featured card. Counted only while the place is featured, once per visitor-hour, nothing stored about the visitor. */
+    public function featuredClick(Request $request, Place $place, FeaturedStats $stats): JsonResponse
+    {
+        abort_unless($place->status === PlaceStatus::Published, 404);
+        $stats->click($place, (string) $request->ip());
 
         return response()->json(['ok' => true], 201);
     }
