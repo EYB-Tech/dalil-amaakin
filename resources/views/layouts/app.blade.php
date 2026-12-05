@@ -31,7 +31,17 @@
     </nav>
 </header>
 <main class="wrap">@yield('content')</main>
-<footer class="foot">بيانات تجريبية في هذه النسخة. دليل الأماكن</footer>
+<footer class="foot">
+    @php($legalLinks = app(\App\Services\LegalTextService::class)->publicDocuments())
+    @if($legalLinks !== [])
+        <nav class="foot-links">
+            @foreach($legalLinks as $legalLink)
+                <a href="{{ $legalLink['route'] }}">{{ $legalLink['title'] }}</a>
+            @endforeach
+        </nav>
+    @endif
+    <span>بيانات تجريبية في هذه النسخة. دليل الأماكن</span>
+</footer>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');</script>
 <script src="/js/badge.js"></script>
 <script src="/js/featured-click.js" defer></script>

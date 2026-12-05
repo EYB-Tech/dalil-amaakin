@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Web\LegalPageController;
 use App\Http\Controllers\Web\PageController;
 use App\Services\SlaSettings;
 use Illuminate\Support\Facades\Route;
@@ -25,3 +26,8 @@ Route::view('/admin/billing', 'pages.billing');
 Route::view('/admin/subscriptions', 'pages.subscriptions');
 Route::view('/admin/featured', 'pages.featured');
 Route::view('/admin/coupons', 'pages.coupons');
+
+// Legal texts. Each document keeps its own friendly path from config/legal.php.
+foreach ((array) config('legal.documents') as $legalKey => $legalMeta) {
+    Route::get($legalMeta['route'], [LegalPageController::class, 'show'])->defaults('key', $legalKey);
+}

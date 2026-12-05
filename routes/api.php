@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\Admin\FeaturedController;
 use App\Http\Controllers\Api\Admin\GoldFeaturesController;
 use App\Http\Controllers\Api\Admin\InvoiceController;
 use App\Http\Controllers\Api\Admin\KycReviewController;
+use App\Http\Controllers\Api\Admin\LegalSettingsController;
 use App\Http\Controllers\Api\Admin\ReviewQueueController;
 use App\Http\Controllers\Api\Admin\SlaSettingsController;
 use App\Http\Controllers\Api\Admin\SubscriptionRequestController as AdminSubscriptionRequestController;
@@ -102,6 +103,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('settings/gold-features', [GoldFeaturesController::class, 'update']);
         Route::get('settings/sla', [SlaSettingsController::class, 'show']);
         Route::put('settings/sla', [SlaSettingsController::class, 'update']);
+        Route::get('settings/legal', [LegalSettingsController::class, 'show']);
+        Route::put('settings/legal', [LegalSettingsController::class, 'update']);
         Route::get('subscription-requests', [AdminSubscriptionRequestController::class, 'index']);
         Route::post('subscription-requests/{subscriptionRequest}/approve', [AdminSubscriptionRequestController::class, 'approve'])->whereNumber('subscriptionRequest');
         Route::post('subscription-requests/{subscriptionRequest}/reject', [AdminSubscriptionRequestController::class, 'reject'])->whereNumber('subscriptionRequest');
