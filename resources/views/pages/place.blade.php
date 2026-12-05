@@ -31,7 +31,9 @@
     @unless($pinned)<div class="notice">هذا المكان ليس له موقع مثبّت على الخريطة بعد، لذلك لا يظهر في «الأقرب لي».</div>@endunless
     <div class="actions">
         @if($place->phone)<a class="btn primary small" href="tel:{{ $place->phone }}">اتصل</a>@endif
-        @if($place->whatsapp)<a class="btn ghost small" href="https://wa.me/{{ ltrim($place->whatsapp, '+') }}" rel="noopener">واتساب</a>@endif
+        @php($goldButtons = app(\App\Services\GoldFeatures::class)->placeHas($place, 'contact_buttons'))
+        @if($place->whatsapp)<a class="btn {{ $goldButtons ? 'primary' : 'ghost' }} small" href="https://wa.me/{{ ltrim($place->whatsapp, '+') }}" rel="noopener">واتساب</a>@endif
+        @if($goldButtons && $place->booking_url)<a class="btn primary small" href="{{ $place->booking_url }}" rel="nofollow noopener" target="_blank">احجز</a>@endif
         @if($pinned)<a class="btn ghost small" href="https://www.openstreetmap.org/directions?to={{ $place->latitude }},{{ $place->longitude }}" rel="noopener">اتجاهات</a>@endif
         <button class="btn ghost small" id="report">إبلاغ عن المكان</button>
     </div>

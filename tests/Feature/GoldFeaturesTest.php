@@ -1,0 +1,141 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\UserRole;
+use App\Models\AuditLog;
+use App\Models\BusinessAccount;
+use App\Models\Place;
+use App\Models\User;
+use App\Services\GoldFeatures;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\MakesPlaces;
+use Tests\TestCase;
+
+class GoldFeaturesTest extends TestCase
+{
+    use MakesPlaces, RefreshDatabase;
+
+    private const KEYS = ['photos_extra', 'menu', 'offers', 'special_hours', 'branches', 'team', 'stats', 'review_priority', 'contact_buttons'];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seedReference();
+        DB::table('governorates')->where('slug', 'cairo')->update(['is_active' => true]);
+    }
+
+    private function admin(): User
+    {
+        return User::factory()->role(UserRole::Admin)->create();
+    }
+
+    /** @return array{0: int, 1: User} */
+    private function place(string $tier): array
+    {
+        $u = User::factory()->role(UserRole::Owner)->create();
+        $acct = BusinessAccount::create(['user_id' => $u->id, 'display_name' => 'تجريبي '.$u->id, 'tier' => 'verified']);
+        $pid = $this->insertPlace(['name' => 'تجريبي ذهبي '.$u->id, 'location_status' => 'pinned', 'latitude' => '30.0450000', 'longitude' => '31.2360000',
+            'claimed_business_account_id' => $acct->id, 'whatsapp' => '+201000000001', 'verified_until' => now()->addMonths(6), 'verified_at' => now()->subDays(5),
+            'badge_tier' => $tier] + ($tier === 'gold' ? ['gold_until' => now()->addMonths(6)] : []));
+
+        return [$pid, $u];
+    }
+
+    private function set(array $v)
+    {
+        return $this->actingAs($this->admin(), 'sanctum')->putJson('/api/admin/settings/gold-features', $v);
+    }
+
+    public function test_the_catalogue_is_exactly_the_nine_approved_items_and_all_start_on(): void
+    {
+        $this->assertEqualsCanonicalizing(self::KEYS, app(GoldFeatures::class)->keys());
+        $this->assertNotContains('featured', app(GoldFeatures::class)->keys());
+        $all = $this->actingAs($this->admin(), 'sanctum')->getJson('/api/admin/settings/gold-features')->assertOk()->json('data');
+        $this->assertSame(array_fill_keys(self::KEYS, true), $all);
+    }
+
+    public function test_each_switch_is_independent_and_audited(): void
+    {
+        $this->set(['menu' => false, 'stats' => false])->assertOk();
+        $now = app(GoldFeatures::class)->all();
+        $this->assertFalse($now['menu']);
+        $this->assertFalse($now['stats']);
+        foreach (array_diff(self::KEYS, ['menu', 'stats']) as $k) {
+            $this->assertTrue($now[$k], "$k must be untouched");
+        }
+        $log = AuditLog::where('action', 'gold.features_changed')->sole();
+        $this->assertTrue($log->before['menu']);
+        $this->assertFalse($log->after['menu']);
+    }
+
+    public function test_only_admin_and_only_known_boolean_keys(): void
+    {
+        $this->set(['nonsense' => true])->assertStatus(422);
+        $this->set(['menu' => 'perhaps'])->assertStatus(422);
+        foreach ([UserRole::Reviewer, UserRole::Owner, UserRole::User] as $role) {
+            $u = User::factory()->role($role)->create();
+            $this->actingAs($u, 'sanctum')->putJson('/api/admin/settings/gold-features', ['menu' => false])->assertForbidden();
+            $this->actingAs($u, 'sanctum')->getJson('/api/admin/settings/gold-features')->assertForbidden();
+        }
+        $this->assertTrue(app(GoldFeatures::class)->all()['menu']);
+    }
+
+    public function test_a_feature_needs_the_gold_badge_and_its_switch(): void
+    {
+        [$gold] = $this->place('gold');
+        [$blue] = $this->place('verified');
+        $svc = app(GoldFeatures::class);
+        $this->assertTrue($svc->placeHas(Place::find($gold), 'menu'));
+        $this->assertFalse($svc->placeHas(Place::find($blue), 'menu'));
+        DB::table('places')->where('id', $gold)->update(['gold_until' => now()->subDay()]);
+        $this->assertFalse(app(GoldFeatures::class)->placeHas(Place::find($gold)->refresh(), 'menu'), 'expired gold has nothing');
+    }
+
+    public function test_booking_link_is_gold_only_https_and_hidden_when_the_switch_is_off(): void
+    {
+        [$gold, $owner] = $this->place('gold');
+        [$blue, $blueOwner] = $this->place('verified');
+        $url = 'https://example.com/book';
+
+        $this->actingAs($blueOwner, 'sanctum')->patchJson("/api/places/{$blue}", ['booking_url' => $url])->assertStatus(422)->assertJsonValidationErrors('booking_url');
+        $this->actingAs($owner, 'sanctum')->patchJson("/api/places/{$gold}", ['booking_url' => 'http://example.com'])->assertStatus(422);
+        $this->actingAs($owner, 'sanctum')->patchJson("/api/places/{$gold}", ['booking_url' => 'javascript:alert(1)'])->assertStatus(422);
+        $this->actingAs($owner, 'sanctum')->patchJson("/api/places/{$gold}", ['booking_url' => $url])->assertOk();
+        $this->assertSame($url, DB::table('places')->where('id', $gold)->value('booking_url'));
+
+        $this->getJson("/api/places/{$gold}")->assertOk()->assertJsonPath('data.booking_url', $url);
+        $html = $this->get("/places/{$gold}")->assertOk()->getContent();
+        $this->assertStringContainsString('احجز', $html);
+        $this->assertStringContainsString($url, $html);
+
+        $this->set(['contact_buttons' => false])->assertOk();
+        $this->getJson("/api/places/{$gold}")->assertOk()->assertJsonPath('data.booking_url', null);
+        $this->assertStringNotContainsString('احجز', $this->get("/places/{$gold}")->getContent());
+        $this->actingAs($owner, 'sanctum')->patchJson("/api/places/{$gold}", ['booking_url' => 'https://example.com/other'])->assertStatus(422);
+    }
+
+    public function test_a_place_that_lost_gold_keeps_the_stored_link_but_does_not_show_it(): void
+    {
+        [$gold] = $this->place('gold');
+        DB::table('places')->where('id', $gold)->update(['booking_url' => 'https://example.com/book']);
+        DB::table('places')->where('id', $gold)->update(['gold_until' => now()->subDay()]);
+        $this->getJson("/api/places/{$gold}")->assertOk()->assertJsonPath('data.booking_url', null);
+        $this->assertStringNotContainsString('احجز', $this->get("/places/{$gold}")->getContent());
+    }
+
+    public function test_the_owner_sees_which_gold_features_each_place_has(): void
+    {
+        [$gold, $owner] = $this->place('gold');
+        $this->set(['menu' => false])->assertOk();
+        $row = $this->actingAs($owner, 'sanctum')->getJson('/api/me/places')->assertOk()->json('places.0.gold_features');
+        $this->assertNotContains('menu', $row);
+        $this->assertContains('contact_buttons', $row);
+    }
+
+    public function test_the_settings_page_lists_the_switches(): void
+    {
+        $this->get('/admin/settings')->assertOk()->assertSee('ميزات الباقة الذهبية');
+    }
+}

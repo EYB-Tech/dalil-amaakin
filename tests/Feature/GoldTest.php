@@ -268,11 +268,4 @@ class GoldTest extends TestCase
             'register_no' => 'REG-RENEW', 'tax_no' => 'TAX-RENEW', 'business_name_on_register' => 'تجريبي شركة'])->assertStatus(422); // documents missing
         $this->assertSame('gold', $place->fresh()->badgeLevel());
     }
-
-    public function test_paid_features_are_off_until_approved(): void
-    {
-        foreach (['branches', 'team_members', 'bulk_edit', 'stats', 'queue_priority', 'report_reply', 'api'] as $f) {
-            $this->assertFalse((bool) config("dalil.gold.features.{$f}"), "{$f} must stay off");
-        }
-    }
 }

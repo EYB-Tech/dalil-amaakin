@@ -20,6 +20,7 @@ use App\Models\Review;
 use App\Services\AuditLogger;
 use App\Services\FeaturedService;
 use App\Services\FeaturedStats;
+use App\Services\GoldFeatures;
 use App\Services\NearbyService;
 use App\Services\OpeningHours;
 use Illuminate\Http\JsonResponse;
@@ -37,6 +38,7 @@ class PlaceController extends Controller
             'area_id' => $p->area_id, 'address_text' => $p->address_text,
             'latitude' => $p->latitude, 'longitude' => $p->longitude, 'location_status' => $p->location_status->value,
             'phone' => $p->phone, 'whatsapp' => $p->whatsapp, 'website' => $p->website,
+            'booking_url' => app(GoldFeatures::class)->placeHas($p, 'contact_buttons') ? $p->booking_url : null,
             'verified' => $p->hasBadge(), 'badge' => $p->badgeLevel(),
             'claimed' => $p->claimed_business_account_id !== null,
         ];

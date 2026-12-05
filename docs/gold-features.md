@@ -1,0 +1,22 @@
+# Gold features (approved catalogue, 5 Dec 2026)
+
+Nine features. Each has its own admin switch (`/admin/settings`, `GET/PUT /api/admin/settings/gold-features`, audited as
+`gold.features_changed`). Defaults are in `config/dalil.php` (`gold.features`), live values in the `settings` table
+(`gold.feature.<key>`). A feature works for a place only while its switch is on AND the place shows the gold badge now
+(`GoldFeatures::placeHas`). Account-level features use `GoldFeatures::accountHas` (any gold place on the account).
+Turning one off hides it and rejects its endpoints; nothing else depends on it. **Featured is separate and not part of gold.**
+
+| Key | Feature | Status |
+|---|---|---|
+| `contact_buttons` | Direct WhatsApp button (primary style) and a booking link (https only) | built |
+| `photos_extra` | Up to 15 photos | not yet |
+| `menu` | Menu or product list with prices | not yet |
+| `offers` | Offers and discounts on the place page | not yet |
+| `special_hours` | Exceptional hours and holidays beyond the normal limit | not yet |
+| `branches` | Several places under one account | not yet |
+| `team` | Team members with roles | not yet |
+| `stats` | Views, call taps, direction taps, search words | not yet |
+| `review_priority` | Reviews and reports go first, official reply to reviews | not yet |
+
+Decision: free places keep the plain WhatsApp link they already had. Gold adds the primary-style button and the booking link.
+Stored data is kept when gold ends or a switch is off; it is only hidden.

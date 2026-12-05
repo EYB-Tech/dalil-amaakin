@@ -13,6 +13,7 @@ use App\Services\AuditLogger;
 use App\Services\FeaturedService;
 use App\Services\FeaturedSettings;
 use App\Services\FeaturedStats;
+use App\Services\GoldFeatures;
 use App\Services\Kyc\BadgeService;
 use App\Services\OpeningHours;
 use App\Services\PeerComparison;
@@ -53,7 +54,12 @@ class OwnerPlaceController extends Controller
             'name' => ['sometimes', 'string', 'min:2', 'max:200'], 'phone' => ['sometimes', 'string', 'max:30'],
             'address_text' => ['sometimes', 'nullable', 'string', 'max:500'], 'whatsapp' => ['sometimes', 'nullable', 'string', 'max:30'],
             'website' => ['sometimes', 'nullable', 'url', 'max:255'],
+            'booking_url' => ['sometimes', 'nullable', 'url:https', 'max:255'],
         ]);
+
+        if (array_key_exists('booking_url', $v) && $v['booking_url'] !== $place->booking_url && ! app(GoldFeatures::class)->placeHas($place, 'contact_buttons')) {
+            throw ValidationException::withMessages(['booking_url' => 'The booking link is a gold feature and is not available for this place.']);
+        }
 
         $pending = [];
         foreach ($v as $field => $value) {
@@ -119,6 +125,8 @@ class OwnerPlaceController extends Controller
             'places' => Place::where('claimed_business_account_id', $acct->id)->orderBy('name')->get()->map(fn ($p) => PlaceController::present($p) + [
                 'stats' => PlaceEvent::statsFor($p),
                 'featured' => $this->featuredInfo($p),
+                'gold_features' => app(GoldFeatures::class)->forPlace($p),
+                'booking_url' => $p->booking_url,
                 'featured_stats' => app(FeaturedStats::class)->last30($p),
                 // Gold renewal notice, its own rule: shown this many days before gold_until.
                 'gold_renewal_due' => $p->badge_tier === 'gold' && $p->gold_until !== null

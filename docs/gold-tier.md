@@ -8,7 +8,7 @@ Every criterion and every feature is its own switch, so one item can change with
 - `App\Services\Kyc\GoldCriteria` computes the automatic criteria (`blue_valid`, `seasoning_clean`, `second_callback`, `site_ownership`) and lists what is unmet; reviewer criteria (`commercial_register`, `premises_proof`) are answered in the decision checklist under the same keys.
 - `BadgeService::grantGold()` / `endGold()`: gold has its own `places.gold_until`, capped at the end of the blue badge, so gold can end without touching blue. `Place::badgeLevel()` falls back to `verified` once `gold_until` passes, with no job.
 - Gold submissions need the verified documents plus a premises proof capture; the reviewer approval is refused while any enabled criterion is unmet.
-- Paid features (branches, team members, bulk edit, stats, queue priority, report reply, API) are config switches, all off. Nothing priced and nothing that changes search order is built.
+- The owner approved a catalogue of nine features on 5 Dec 2026 (see `docs/gold-features.md`). The old config switches (bulk edit, API) are gone: they were not in the approved list.
 
 Original proposal below (kept for reference).
 

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\Admin\CouponController;
 use App\Http\Controllers\Api\Admin\FeaturedController;
+use App\Http\Controllers\Api\Admin\GoldFeaturesController;
 use App\Http\Controllers\Api\Admin\InvoiceController;
 use App\Http\Controllers\Api\Admin\KycReviewController;
 use App\Http\Controllers\Api\Admin\ReviewQueueController;
@@ -97,6 +98,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('coupons/{coupon}/enable', [CouponController::class, 'enable'])->whereNumber('coupon');
         Route::post('coupons/{coupon}/disable', [CouponController::class, 'disable'])->whereNumber('coupon');
         Route::get('coupons/{coupon}/redemptions', [CouponController::class, 'redemptions'])->whereNumber('coupon');
+        Route::get('settings/gold-features', [GoldFeaturesController::class, 'show']);
+        Route::put('settings/gold-features', [GoldFeaturesController::class, 'update']);
         Route::get('settings/sla', [SlaSettingsController::class, 'show']);
         Route::put('settings/sla', [SlaSettingsController::class, 'update']);
         Route::get('subscription-requests', [AdminSubscriptionRequestController::class, 'index']);

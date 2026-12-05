@@ -34,15 +34,21 @@ return [
             'report_ends_gold' => true,
             'renewal_notice_days' => 30,
         ],
+        // The nine approved gold features (owner decision, 5 Dec 2026). Each one is its own switch. These are the defaults;
+        // an admin flips the live values in /admin/settings (settings table, `gold.feature.<key>`). Turning one off
+        // hides it and rejects its endpoints; nothing else depends on it. Featured is NOT one of them.
         'features' => [
-            'branches' => false,
-            'team_members' => false,
-            'bulk_edit' => false,
-            'stats' => false,
-            'queue_priority' => false,
-            'report_reply' => false,
-            'api' => false,
+            'photos_extra' => true,     // up to `photos_gold_max` photos instead of the normal limit
+            'menu' => true,             // menu or product list with prices
+            'offers' => true,           // offers and discounts on the place page
+            'special_hours' => true,    // exceptional hours and holidays beyond the normal limit
+            'branches' => true,         // several places under one account, with a branch group
+            'team' => true,             // team members with roles
+            'stats' => true,            // views, call taps, direction taps, search words
+            'review_priority' => true,  // reviews and reports of gold places go first, plus an official owner reply
+            'contact_buttons' => true,  // direct WhatsApp button and a booking link
         ],
+        'limits' => ['photos_gold_max' => 15, 'special_hours_free_max' => 5],
     ],
 
     'kyc' => [
