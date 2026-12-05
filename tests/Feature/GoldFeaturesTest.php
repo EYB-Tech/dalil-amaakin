@@ -248,6 +248,25 @@ class GoldFeaturesTest extends TestCase
         $this->assertSame(3, AuditLog::whereIn('action', ['offer.added', 'offer.changed'])->count());
     }
 
+    public function test_special_hours_beyond_the_free_limit_are_gold_only(): void
+    {
+        [$gold, $goldOwner] = $this->place('gold');
+        [$blue, $blueOwner] = $this->place('verified');
+
+        $ex = fn (int $n) => collect(range(1, $n))->map(fn ($i) => ['date' => '2027-01-'.str_pad((string) $i, 2, '0', STR_PAD_LEFT), 'closed' => true])->all();
+        $weekly = [1 => [['open' => '09:00', 'close' => '17:00']]];
+        $put = fn ($user, $place, $n) => $this->actingAs($user, 'sanctum')->putJson("/api/places/$place/hours", ['weekly' => $weekly, 'exceptions' => $ex($n)]);
+
+        $put($blueOwner, $blue, 5)->assertOk();
+        $put($blueOwner, $blue, 6)->assertStatus(422)->assertJsonValidationErrors('exceptions');
+        $put($goldOwner, $gold, 6)->assertOk();
+
+        $this->set(['special_hours' => false])->assertOk();
+        $put($goldOwner, $gold, 6)->assertStatus(422);
+        // The saved exceptions stay; only new saves beyond the free cap are refused.
+        $this->assertSame(6, DB::table('place_hour_exceptions')->where('place_id', $gold)->count());
+    }
+
     public function test_an_owner_cannot_touch_an_offer_of_another_place(): void
     {
         [$a, $ownerA] = $this->place('gold');

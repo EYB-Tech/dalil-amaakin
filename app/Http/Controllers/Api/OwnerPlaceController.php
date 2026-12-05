@@ -110,7 +110,13 @@ class OwnerPlaceController extends Controller
             abort_unless(is_numeric($day) && (int) $day >= 1 && (int) $day <= 7, 422, 'Weekday must be 1 (Monday) to 7 (Sunday).');
             $weekly[(int) $day] = array_values($slots);
         }
-        $hours->replace($place, $request->user(), $weekly, array_values($v['exceptions'] ?? []));
+        $exceptions = array_values($v['exceptions'] ?? []);
+        // Gold feature "special_hours": free places keep a small set of exceptional days; gold raises the cap (switchable). Existing entries are kept when gold or the switch goes off.
+        $cap = app(GoldFeatures::class)->placeHas($place, 'special_hours') ? 60 : (int) config('dalil.gold.limits.special_hours_free_max');
+        if (count($exceptions) > $cap) {
+            throw ValidationException::withMessages(['exceptions' => 'This place reached its exceptional-hours limit of '.$cap.'.']);
+        }
+        $hours->replace($place, $request->user(), $weekly, $exceptions);
 
         return response()->json($hours->describe($place->id) + ['status' => $hours->status($place->id)]);
     }
