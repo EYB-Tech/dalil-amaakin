@@ -50,7 +50,7 @@
 @endif
 @if($branches->count())
 <div class="panel" id="branches"><h2 style="margin-top:0">الفروع</h2>
-    @foreach($branches as $b)<div style="padding:8px 0;border-bottom:1px solid var(--line)"><a href="/places/{{ $b->id }}"><strong>{{ $b->name }}</strong></a>@if($b->area)<div class="muted">{{ $b->area->name }}@if($b->governorate)، {{ $b->governorate->name }}@endif</div>@endif</div>@endforeach
+    @foreach($branches as $b)<div style="padding:8px 0;border-bottom:1px solid var(--line)"><a href="/places/{{ $b->id }}"><strong>{{ $b->name }}</strong></a>@if($b->area)<div class="muted">{{ $b->area->name_ar }}@if($b->governorate)، {{ $b->governorate->name_ar }}@endif</div>@endif</div>@endforeach
 </div>
 @endif
 @if($photos->count())
