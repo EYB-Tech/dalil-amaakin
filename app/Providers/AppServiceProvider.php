@@ -33,6 +33,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('photos', fn (Request $r) => [Limit::perHour(10)->by('photos|'.$r->user()?->id), Limit::perHour(20)->by('photos-ip|'.$r->ip())]);
         RateLimiter::for('kyc', fn (Request $r) => Limit::perHour(20)->by('kyc|'.$r->user()?->id.'|'.$r->ip()));
         RateLimiter::for('kyc-files', fn (Request $r) => Limit::perHour(60)->by('kyc-files|'.$r->user()?->id));
+        RateLimiter::for('subscription', fn (Request $r) => [Limit::perHour(10)->by('sub|'.$r->user()?->id), Limit::perHour(30)->by('sub-ip|'.$r->ip())]);
         RateLimiter::for('register', fn (Request $r) => Limit::perHour(10)->by($r->ip()));
 
         // Ability names the later phases will use. Roles come from the database on every request.

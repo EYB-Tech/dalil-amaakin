@@ -15,12 +15,12 @@ class SeedersTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_all_27_governorates_are_seeded_inactive_with_unique_arabic_names(): void
+    public function test_all_27_governorates_are_seeded_and_only_aswan_starts_active(): void
     {
         $this->seed(DatabaseSeeder::class);
 
         $this->assertSame(27, Governorate::count());
-        $this->assertSame(0, Governorate::where('is_active', true)->count());
+        $this->assertSame(['aswan'], Governorate::where('is_active', true)->pluck('slug')->all());
         $this->assertSame(27, Governorate::distinct('name_ar')->count('name_ar'));
         $this->assertSame('القاهرة', Governorate::where('slug', 'cairo')->value('name_ar'));
     }

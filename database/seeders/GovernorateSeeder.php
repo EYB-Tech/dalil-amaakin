@@ -6,8 +6,8 @@ use App\Models\Governorate;
 use Illuminate\Database\Seeder;
 
 /**
- * The 27 governorates of Egypt. All start inactive: the launch governorate is an open product decision
- * (PRD section 21, item 1) and is switched on with `php artisan dalil:activate-governorate <slug>` or in admin.
+ * The 27 governorates of Egypt. All start inactive: the launch governorate is Aswan (owner decision, 5 Dec 2026)
+ * and the others are switched on with `php artisan dalil:activate-governorate <slug>` or in admin.
  */
 class GovernorateSeeder extends Seeder
 {
@@ -44,8 +44,9 @@ class GovernorateSeeder extends Seeder
     public function run(): void
     {
         foreach (self::ALL as [$slug, $ar, $en]) {
-            // is_active is never overwritten on re-seed: it may have been switched on in production.
-            Governorate::firstOrCreate(['slug' => $slug], ['name_ar' => $ar, 'name_en' => $en, 'is_active' => false]);
+            // is_active is never overwritten on re-seed: it may have been switched on or off in production.
+            // Only the launch governorate (owner decision: Aswan) starts on; the other 26 start off.
+            Governorate::firstOrCreate(['slug' => $slug], ['name_ar' => $ar, 'name_en' => $en, 'is_active' => $slug === config('dalil.launch_governorate')]);
         }
     }
 }

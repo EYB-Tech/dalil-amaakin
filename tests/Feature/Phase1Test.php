@@ -143,6 +143,7 @@ class Phase1Test extends TestCase
 
     public function test_browse_search_and_detail(): void
     {
+        DB::table('governorates')->where('slug', 'aswan')->update(['is_active' => false]); // the seeder starts Aswan on; this test counts one active governorate
         $id = $this->pinned(['name' => 'مخبز السلام']);
         $this->insertPlace(['name' => 'hidden', 'status' => 'draft']);
         $this->getJson('/api/places?q='.urlencode('السلام'))->assertJsonCount(1, 'data');

@@ -19,5 +19,6 @@ Route::view('/owner/hours/{place}', 'pages.hours')->whereNumber('place');
 Route::view('/owner/reviews/{place}', 'pages.owner-reviews')->whereNumber('place');
 Route::view('/admin/queue', 'pages.queue');
 Route::view('/admin/billing', 'pages.billing');
+Route::view('/admin/subscriptions', 'pages.subscriptions');
 Route::view('/admin/featured', 'pages.featured');
 Route::view('/admin/coupons', 'pages.coupons');

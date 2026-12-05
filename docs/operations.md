@@ -24,7 +24,7 @@
 - If the key is lost, existing hashes can no longer be matched. Back it up separately from database backups.
 
 ## Governorates
-All 27 are seeded inactive. Switch on the launch governorate: `php artisan dalil:governorate <slug>`. Each change is written to `audit_log`.
+All 27 are seeded. Only the launch governorate, Aswan (owner decision, 5 Dec 2026, `config('dalil.launch_governorate')`), starts active; the other 26 start inactive and a re-seed never changes an existing value. Switch another one on or off: `php artisan dalil:governorate <slug> [off]`. Each change is written to `audit_log`.
 
 ## Time zones
 

@@ -46,4 +46,6 @@ status moves (paid or void), as before. A mistake is fixed by voiding and issuin
 
 ## Decision (owner, 5 Dec 2026)
 
-Coupons are applied by an admin only. Owners do not enter codes themselves. This is decided and deliberately not built.
+Coupons are created and applied by an admin. An owner may type a code, but only when requesting a subscription, never on
+a public page and never to generate codes. The coupon rules do not change (once per place, total limit, expiry, on/off).
+The admin approves in the end: nothing is consumed until then. See `docs/subscription-requests.md`.

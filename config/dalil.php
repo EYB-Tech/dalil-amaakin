@@ -4,6 +4,9 @@ return [
     // Business-facing timezone (opening hours, "open now"). Storage and app.timezone stay UTC.
     'timezone' => 'Africa/Cairo',
 
+    // First governorate switched on by the seeder (owner decision, 5 Dec 2026). Others: `php artisan dalil:governorate <slug>`.
+    'launch_governorate' => 'aswan',
+
     'review' => [
         // Words that reject a review before the manual queue (case-insensitive). Kept empty by default:
         // links are always refused and the manual queue is the real control (PRD section 16).

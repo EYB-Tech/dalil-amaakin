@@ -28,6 +28,8 @@ window.adminErr = (x) => {
     ['marked paid', 'يمكن تسجيل الدفع للفاتورة الصادرة فقط.'],
     ['can be voided', 'يمكن إلغاء الفاتورة الصادرة فقط. الفاتورة المدفوعة تبقى في السجل.'],
     ['does not belong to this account', 'المكان لا يتبع هذا الحساب.'],
+    ['already decided', 'تم البت في هذا الطلب من قبل.'],
+    ['no longer belongs', 'المكان لم يعد تابعًا لهذا الحساب.'],
     ['Nothing to change', 'لا يوجد ما يتغير.'],
   ];
   for (const [needle, ar] of map) if (raw.includes(needle)) return ar;

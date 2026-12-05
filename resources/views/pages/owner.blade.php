@@ -12,6 +12,12 @@
 <div id="app" class="hidden">
     <section class="panel"><h2 style="margin-top:0">أماكني</h2><div id="mine"></div></section>
     <section class="panel hidden" id="inv-panel"><h2 style="margin-top:0">فواتيري</h2><div id="inv"></div></section>
+    <section class="panel hidden" id="sub-panel"><h2 style="margin-top:0">اشتراك مميز</h2>
+        <p class="meta" style="margin-top:0">اطلب اشتراك «مميز» لمكانك. إن كان معك كود خصم اكتبه هنا. الإدارة تراجع الطلب وتصدر الفاتورة، ولا يتغير شيء قبل ذلك.</p>
+        <label>المكان</label><select id="sub-place"></select>
+        <label>كود الخصم (اختياري)</label><input id="sub-code" dir="ltr" maxlength="40" autocomplete="off">
+        <div class="actions"><button class="btn primary" id="sub-send">إرسال الطلب</button></div><p class="meta" id="sub-msg"></p>
+        <div id="sub-list"></div></section>
     <section class="panel"><h2 style="margin-top:0">هذا مكاني</h2>
         <p class="meta" style="margin-top:0">ابحث عن اسم مكانك. بعد طلب الملكية، سيتصل المراجع بالرقم المنشور للمكان للتأكيد قبل الاعتماد.</p>
         <input id="q" placeholder="اسم المكان"><div id="found" style="margin-top:10px"></div></section>
@@ -26,7 +32,7 @@ async function load(){
   try{const d=await api.call('GET','/me/places');$('auth').classList.add('hidden');$('app').classList.remove('hidden');
     $('mine').innerHTML=(d.places.map(p=>`<div class="card"><div><h3>${e(p.name)}</h3><div class="meta">${p.location_status==='pinned'?'الموقع مثبّت':p.location_status==='needs_review'?'الموقع في المراجعة':'الموقع غير مثبّت بعد'}</div>${p.featured&&p.featured.active?`<div class="meta">مميز حتى ${new Date(p.featured.ends_at).toLocaleDateString('en-GB')}${p.featured.renewal_due?'. تنتهي المدة قريبًا، تواصل مع الإدارة للتجديد.':''}</div>`:''}${p.gold_renewal_due?'<div class="meta">توثيق الذهبي يقترب من الانتهاء، ابدأ التجديد من «وثّق المكان».</div>':''}<div class="meta" style="white-space:nowrap">آخر 30 يوم:</div><div class="stats"><span class="stat"><b>${p.stats.view.last_30_days}</b>مشاهدات</span><span class="stat"><b>${p.stats.call.last_30_days}</b>اتصالات</span><span class="stat"><b>${p.stats.whatsapp.last_30_days}</b>واتساب</span><span class="stat"><b>${p.stats.directions.last_30_days}</b>اتجاهات</span></div><div class="meta cmp" data-p="${p.id}"></div></div><div class="actions" style="margin:0"><a class="btn primary small" href="/owner/pin/${p.id}">ثبّت الموقع</a><a class="btn ghost small" href="/owner/hours/${p.id}">مواعيد العمل</a><a class="btn ghost small" href="/owner/reviews/${p.id}">التقييمات</a><a class="btn ghost small" href="/owner/verify/${p.id}">وثّق المكان</a></div></div>`).join('')
       +d.claims.filter(c=>c.status==='pending').map(c=>`<div class="card"><div><h3>${e(c.place_name)}</h3><div class="meta">طلب الملكية في انتظار مكالمة التأكيد</div></div></div>`).join(''))||'<div class="meta">لا توجد أماكن لديك بعد.</div>';
-    loadInvoices();loadComparisons();
+    loadInvoices();loadComparisons();loadSubs(d.places);
   }catch(x){if(x.status===401||x.status===403){api.logout();$('auth').classList.remove('hidden');$('app').classList.add('hidden');}}
 }
 async function loadComparisons(){for(const el of document.querySelectorAll('.cmp[data-p]')){try{const c=await api.call('GET',`/me/places/${el.dataset.p}/comparison`);
@@ -34,6 +40,15 @@ async function loadComparisons(){for(const el of document.querySelectorAll('.cmp
   if(!c.available){el.textContent=`المقارنة تظهر عند وجود ${c.min_peers} أماكن أخرى على الأقل في ${scope}.`;continue;}
   const r=c.rating,v=c.views_30_days;
   el.innerHTML=`مقارنة بـ${c.peers} مكانًا في ${scope}: مشاهداتك ${v.mine} والوسط ${v.peer_median}، وتتفوق على ${v.ahead_of_percent}% منها. ${r.mine===null||r.peer_average===null?'التقييم يظهر عند وجود تقييمات لمكانك وللأماكن الأخرى.':'التقييم: '+r.mine+' مقابل متوسط '+r.peer_average+'.'}`;}catch(x){}}}
+const SUB={pending:'بانتظار القرار',approved:'تم اعتماده، ستصلك الفاتورة',rejected:'مرفوض',canceled:'ملغى'};
+async function loadSubs(places){$('sub-panel').classList.toggle('hidden',!places.length);
+  $('sub-place').innerHTML=places.map(p=>`<option value="${p.id}">${e(p.name)}</option>`).join('');
+  try{const d=await api.call('GET','/me/subscription-requests');
+   $('sub-list').innerHTML=d.data.map(r=>`<div class="card"><div><h3>${e(r.place_name||'')}</h3><div class="meta">${SUB[r.status]||''} · ${new Date(r.created_at).toLocaleDateString('en-GB')}${r.reject_reason?' · '+e(r.reject_reason):''}</div></div>${r.status==='pending'?`<button class="btn ghost small" data-cancel="${r.id}">إلغاء الطلب</button>`:''}</div>`).join('');}catch(x){}}
+$('sub-send').onclick=async()=>{$('sub-msg').textContent='';try{await api.call('POST',`/places/${$('sub-place').value}/subscription-requests`,{coupon_code:$('sub-code').value||null});
+  $('sub-code').value='';$('sub-msg').textContent='تم إرسال الطلب.';load();}
+  catch(x){const k=Object.keys(x.data?.errors||{})[0];$('sub-msg').textContent=x.status===429?'محاولات كثيرة. حاول لاحقًا.':k==='coupon_code'?'هذا الكود غير صالح.':k==='place'?'لهذا المكان طلب قيد المراجعة بالفعل.':'تعذر إرسال الطلب.';}};
+$('sub-list').onclick=async(ev)=>{const b=ev.target.closest('[data-cancel]');if(!b)return;try{await api.call('POST',`/subscription-requests/${b.dataset.cancel}/cancel`,{});load();}catch(x){}};
 const INV={issued:'صادرة، بانتظار الدفع',paid:'مدفوعة',void:'ملغاة'};
 async function loadInvoices(){try{const d=await api.call('GET','/me/invoices');
   $('inv-panel').classList.toggle('hidden',!d.data.length);

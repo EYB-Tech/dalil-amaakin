@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\Admin\FeaturedController;
 use App\Http\Controllers\Api\Admin\InvoiceController;
 use App\Http\Controllers\Api\Admin\KycReviewController;
 use App\Http\Controllers\Api\Admin\ReviewQueueController;
+use App\Http\Controllers\Api\Admin\SubscriptionRequestController as AdminSubscriptionRequestController;
 use App\Http\Controllers\Api\Admin\UserRoleController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\KycController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\Api\OwnerPlaceController;
 use App\Http\Controllers\Api\PhotoController;
 use App\Http\Controllers\Api\PlaceController;
 use App\Http\Controllers\Api\ReviewController;
+use App\Http\Controllers\Api\SubscriptionRequestController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('categories', [PlaceController::class, 'categories']);
@@ -72,6 +74,11 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('me', [AuthController::class, 'me']);
     Route::get('me/invoices', [InvoiceController::class, 'mine'])->middleware('role:owner');
+    Route::middleware('role:owner')->group(function () {
+        Route::get('me/subscription-requests', [SubscriptionRequestController::class, 'mine']);
+        Route::post('places/{place}/subscription-requests', [SubscriptionRequestController::class, 'store'])->whereNumber('place')->middleware('throttle:subscription');
+        Route::post('subscription-requests/{subscriptionRequest}/cancel', [SubscriptionRequestController::class, 'cancel'])->whereNumber('subscriptionRequest');
+    });
 
     Route::prefix('admin')->middleware('role:admin')->group(function () {
         Route::patch('users/{user}/role', [UserRoleController::class, 'update']);
@@ -87,6 +94,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('coupons/{coupon}/enable', [CouponController::class, 'enable'])->whereNumber('coupon');
         Route::post('coupons/{coupon}/disable', [CouponController::class, 'disable'])->whereNumber('coupon');
         Route::get('coupons/{coupon}/redemptions', [CouponController::class, 'redemptions'])->whereNumber('coupon');
+        Route::get('subscription-requests', [AdminSubscriptionRequestController::class, 'index']);
+        Route::post('subscription-requests/{subscriptionRequest}/approve', [AdminSubscriptionRequestController::class, 'approve'])->whereNumber('subscriptionRequest');
+        Route::post('subscription-requests/{subscriptionRequest}/reject', [AdminSubscriptionRequestController::class, 'reject'])->whereNumber('subscriptionRequest');
         Route::get('billing/accounts', [InvoiceController::class, 'accounts']);
         Route::post('invoices', [InvoiceController::class, 'store']);
         Route::post('invoices/{invoice}/paid', [InvoiceController::class, 'paid'])->whereNumber('invoice');

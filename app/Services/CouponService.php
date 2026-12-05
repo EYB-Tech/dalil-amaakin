@@ -76,6 +76,15 @@ final class CouponService
         });
     }
 
+    /** Read-only check for an owner's request: nothing is consumed or changed. */
+    public function usableFor(string $code, Place $place): bool
+    {
+        $coupon = Coupon::where('code', Coupon::normalize($code))->first();
+
+        return $coupon !== null && $coupon->state() === 'active'
+            && ! CouponRedemption::where('coupon_id', $coupon->id)->where('place_id', $place->id)->exists();
+    }
+
     private function discountedInvoice(User $admin, Coupon $coupon, Place $place, ?int $listAmount): Invoice
     {
         if ($place->claimed_business_account_id === null) {
