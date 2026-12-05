@@ -14,3 +14,4 @@ Schedule::command('kyc:purge-files')->hourly()->withoutOverlapping()
 Schedule::command('kyc:purge-files --check')->dailyAt('06:00')
     ->onFailure(fn () => Log::critical('kyc image deletion is overdue'));
 Schedule::command('kyc:expire')->dailyAt('02:00');
+Schedule::command('featured:renewals')->dailyAt('03:00');

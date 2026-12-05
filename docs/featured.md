@@ -37,12 +37,27 @@ suspended. If the badge lapses the place drops out at once. It comes back if the
 ## API
 
 `GET/PUT /api/admin/featured/settings`, `GET /api/admin/featured`, `POST /api/admin/featured`
-(`place_id`, `kind`, `days?`, `invoice_id?`), `POST /api/admin/featured/{id}/cancel` (`reason`).
+(`place_id`, `kind`, `days?`, `invoice_id?`), `POST /api/admin/featured/{id}/cancel` (`reason`),
+`POST /api/admin/featured/{id}/auto-renew` (`auto_renew`), `POST /api/admin/featured/{id}/renew` (`invoice_id`).
 Owners see `featured` (active, kind, ends_at, renewal_due) per place in `GET /api/me/places`.
+
+## Automatic renewal
+
+`featured_grants.auto_renew` is off by default and is set by an admin only (`featured.auto_renew_changed`).
+
+The daily command `featured:renewals` (03:00) looks at grants that renew automatically and end within
+`renewal_notice_days` (the existing Featured setting, 0 to 60). For each one it issues **one** renewal invoice for the
+Featured price and stores it on the grant as `renewal_invoice_id`; a second run issues nothing more. It never charges a
+card, never marks an invoice paid and never moves a grant: no money moves without an admin recording the payment.
+
+Renewal itself is `POST /api/admin/featured/{id}/renew` with a paid invoice of the same account and place. The new grant
+starts exactly at the old grant's `ends_at`, runs for the same number of days as the old one, keeps the same kind and the
+auto-renew flag, and is audited as `featured.renewed`. An invoice that already paid for a grant is refused, and a canceled
+grant cannot be renewed. Every issued renewal invoice is audited as `featured.renewal_invoice_issued`.
 
 ## Not built
 
-Automatic renewal.
+None of the Featured plan is left open. A payment gateway is not part of it: payments stay manual.
 
 ## Impressions and clicks
 

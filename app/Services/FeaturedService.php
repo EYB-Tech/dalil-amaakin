@@ -127,6 +127,93 @@ final class FeaturedService
         });
     }
 
+    /** Turns automatic renewal on or off for one grant. It only decides whether an invoice is issued later. */
+    public function setAutoRenew(User $admin, FeaturedGrant $grant, bool $on): FeaturedGrant
+    {
+        return DB::transaction(function () use ($admin, $grant, $on) {
+            $locked = FeaturedGrant::whereKey($grant->id)->lockForUpdate()->firstOrFail();
+            if ($locked->canceled_at !== null || $locked->ends_at->isPast()) {
+                $this->refuse('grant', 'Only a running or scheduled grant can renew automatically.');
+            }
+            $before = $locked->toAdmin();
+            $locked->forceFill(['auto_renew' => $on])->save();
+            $this->audit->record('featured.auto_renew_changed', $admin, $locked, $before, $locked->toAdmin());
+
+            return $locked;
+        });
+    }
+
+    /** The daily job: one renewal invoice per grant that ends soon. It never charges and never extends a grant. */
+    public function issueRenewalInvoices(?User $actor = null): int
+    {
+        if (! $this->settings->enabled()) {
+            return 0;
+        }
+        $days = (int) $this->settings->get('renewal_notice_days');
+        $due = FeaturedGrant::where('auto_renew', true)->whereNull('canceled_at')->whereNull('renewal_invoice_id')
+            ->where('ends_at', '>', now())->where('ends_at', '<=', now()->addDays($days))->pluck('id');
+
+        $n = 0;
+        foreach ($due as $id) {
+            $made = DB::transaction(function () use ($id, $actor) {
+                $grant = FeaturedGrant::whereKey($id)->lockForUpdate()->first();
+                if ($grant === null || $grant->canceled_at !== null || $grant->renewal_invoice_id !== null || $grant->ends_at->isPast()) {
+                    return false;
+                }
+                $accountId = $grant->place?->claimed_business_account_id;
+                $issuer = $actor?->id ?? $grant->created_by;
+                if ($accountId === null || $issuer === null) {
+                    return false;
+                }
+                $invoice = Invoice::create([
+                    'business_account_id' => $accountId, 'place_id' => $grant->place_id,
+                    'amount_minor' => (int) $this->settings->get('price_minor'), 'description' => 'تجديد اشتراك مميز',
+                    'status' => InvoiceStatus::Issued, 'issued_by' => $issuer, 'issued_at' => now(),
+                ])->refresh();
+                $grant->forceFill(['renewal_invoice_id' => $invoice->id])->save();
+                $this->audit->record('featured.renewal_invoice_issued', $actor, $grant, null, ['grant_id' => $grant->id, 'invoice_id' => $invoice->id]);
+
+                return true;
+            });
+            $n += $made ? 1 : 0;
+        }
+
+        return $n;
+    }
+
+    /** A paid renewal invoice starts the next grant exactly where the old one ends. */
+    public function renew(User $admin, FeaturedGrant $grant, Invoice $invoice): FeaturedGrant
+    {
+        return DB::transaction(function () use ($admin, $grant, $invoice) {
+            $locked = FeaturedGrant::whereKey($grant->id)->lockForUpdate()->firstOrFail();
+            if ($locked->canceled_at !== null) {
+                $this->refuse('grant', 'A canceled grant cannot be renewed.');
+            }
+            $place = $locked->place;
+            if ($invoice->status !== InvoiceStatus::Paid) {
+                $this->refuse('invoice_id', 'The invoice is not paid.');
+            }
+            if ((int) $invoice->business_account_id !== (int) $place->claimed_business_account_id
+                || ($invoice->place_id !== null && (int) $invoice->place_id !== (int) $place->id)) {
+                $this->refuse('invoice_id', 'The invoice belongs to another account or place.');
+            }
+            if (FeaturedGrant::where('invoice_id', $invoice->id)->orWhere('renewal_invoice_id', $invoice->id)->exists()) {
+                $this->refuse('invoice_id', 'This invoice already paid for a featured grant.');
+            }
+            $days = max(1, (int) round($locked->starts_at->diffInDays($locked->ends_at)));
+            // A trial is never renewed as a trial: a paid invoice buys a paid grant.
+            $kind = $locked->kind === FeaturedKind::Trial ? FeaturedKind::Paid : $locked->kind;
+            $new = FeaturedGrant::create([
+                'place_id' => $locked->place_id, 'kind' => $kind, 'starts_at' => $locked->ends_at,
+                'ends_at' => $locked->ends_at->copy()->addDays($days), 'invoice_id' => $invoice->id,
+                'auto_renew' => $locked->auto_renew, 'created_by' => $admin->id,
+            ]);
+            $this->audit->record('featured.renewed', $admin, $new, null, $new->toAdmin() + ['renewed_from' => $locked->id]);
+
+            return $new;
+        });
+    }
+
     private function assertEligible(Place $place): void
     {
         $place->loadMissing('governorate');

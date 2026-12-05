@@ -111,6 +111,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('featured', [FeaturedController::class, 'index']);
         Route::post('featured', [FeaturedController::class, 'store']);
         Route::post('featured/{grant}/cancel', [FeaturedController::class, 'cancel'])->whereNumber('grant');
+        Route::post('featured/{grant}/auto-renew', [FeaturedController::class, 'autoRenew'])->whereNumber('grant');
+        Route::post('featured/{grant}/renew', [FeaturedController::class, 'renew'])->whereNumber('grant');
         Route::get('coupons', [CouponController::class, 'index']);
         Route::post('coupons', [CouponController::class, 'store']);
         Route::post('coupons/redeem', [CouponController::class, 'redeem'])->middleware('throttle:60,1');

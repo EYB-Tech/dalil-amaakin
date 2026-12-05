@@ -69,4 +69,20 @@ class FeaturedController extends Controller
 
         return response()->json($featured->cancel($request->user(), $grant, $data['reason'])->toAdmin());
     }
+
+    /** Automatic renewal: the daily job then issues an invoice before the grant ends. Nothing is charged here. */
+    public function autoRenew(Request $request, FeaturedGrant $grant, FeaturedService $featured): JsonResponse
+    {
+        $data = $request->validate(['auto_renew' => ['required', 'boolean']]);
+
+        return response()->json($featured->setAutoRenew($request->user(), $grant, (bool) $data['auto_renew'])->toAdmin());
+    }
+
+    /** Renewal with a paid invoice: the new grant starts where the old one ends. */
+    public function renew(Request $request, FeaturedGrant $grant, FeaturedService $featured): JsonResponse
+    {
+        $data = $request->validate(['invoice_id' => ['required', 'integer', 'exists:invoices,id']]);
+
+        return response()->json($featured->renew($request->user(), $grant, Invoice::findOrFail($data['invoice_id']))->toAdmin(), 201);
+    }
 }

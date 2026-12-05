@@ -13,7 +13,7 @@ class FeaturedGrant extends Model
 
     protected function casts(): array
     {
-        return ['kind' => FeaturedKind::class, 'starts_at' => 'datetime', 'ends_at' => 'datetime', 'canceled_at' => 'datetime'];
+        return ['kind' => FeaturedKind::class, 'starts_at' => 'datetime', 'ends_at' => 'datetime', 'canceled_at' => 'datetime', 'auto_renew' => 'boolean'];
     }
 
     public function place(): BelongsTo
@@ -47,6 +47,7 @@ class FeaturedGrant extends Model
             'id' => $this->id, 'place_id' => $this->place_id, 'kind' => $this->kind->value, 'state' => $this->state(),
             'starts_at' => $this->starts_at->toIso8601String(), 'ends_at' => $this->ends_at->toIso8601String(),
             'invoice_id' => $this->invoice_id, 'canceled_at' => $this->canceled_at?->toIso8601String(), 'cancel_reason' => $this->cancel_reason,
+            'auto_renew' => (bool) $this->auto_renew, 'renewal_invoice_id' => $this->renewal_invoice_id,
         ];
     }
 }
