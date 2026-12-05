@@ -96,12 +96,14 @@ class PlaceController extends Controller
         $status = $hours->status($place->id);
 
         $reviews = Review::with('user')->where('place_id', $place->id)->where('status', ModerationStatus::Published)->latest()->limit(50)->get();
+        // Gold feature "review_priority": the owner's reply is labelled official while the place is gold and the switch is on.
+        $officialReply = app(GoldFeatures::class)->placeHas($place, 'review_priority');
 
         return response()->json(['data' => self::present($place) + [
             'is_featured' => app(FeaturedService::class)->isFeatured($place),
             'hours' => $hours->describe($place->id), 'open_now' => $status['open'] ?? null, 'open_until' => $status['until'] ?? null,
             'rating_avg' => $reviews->count() ? round($reviews->avg('rating'), 1) : null, 'rating_count' => $reviews->count(),
-            'reviews' => $reviews->map(fn ($r) => ['id' => $r->id, 'rating' => $r->rating, 'body' => $r->body, 'author' => $r->user?->name, 'owner_reply' => $r->owner_reply, 'created_at' => $r->created_at->toDateString()])->all(),
+            'reviews' => $reviews->map(fn ($r) => ['id' => $r->id, 'rating' => $r->rating, 'body' => $r->body, 'author' => $r->user?->name, 'owner_reply' => $r->owner_reply, 'official_reply' => $r->owner_reply !== null && $officialReply, 'created_at' => $r->created_at->toDateString()])->all(),
             'photos' => Photo::where('place_id', $place->id)->where('status', ModerationStatus::Published)->latest()->limit(20)->get()
                 ->map(fn ($ph) => ['id' => $ph->id, 'url' => Storage::disk('public')->url($ph->storage_key), 'source' => $ph->source->value])->all(),
         ]]);

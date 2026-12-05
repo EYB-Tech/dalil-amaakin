@@ -105,6 +105,8 @@ class PageController extends Controller
 
         return view('pages.place', ['featured' => app(FeaturedService::class)->isFeatured($place), 'place' => $place, 'pinned' => $place->location_status->value === 'pinned' && $place->latitude !== null,
             'reviews' => $reviews, 'ratingAvg' => $reviews->count() ? round($reviews->avg('rating'), 1) : null, 'ratingCount' => $reviews->count(),
+            // Gold feature "review_priority": the owner's reply is labelled official while the place is gold.
+            'officialReply' => app(GoldFeatures::class)->placeHas($place, 'review_priority'),
             'photos' => Photo::where('place_id', $place->id)->where('status', ModerationStatus::Published)->latest()->limit(20)->get(),
             'menu' => app(GoldFeatures::class)->placeHas($place, 'menu') ? PlaceMenuItem::where('place_id', $place->id)->where('is_available', true)->orderBy('sort')->orderBy('id')->get() : collect(),
             'offers' => app(GoldFeatures::class)->placeHas($place, 'offers') ? PlaceOffer::currentFor($place->id)->get() : collect(),

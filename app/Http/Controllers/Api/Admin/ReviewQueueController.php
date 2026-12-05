@@ -15,6 +15,7 @@ use App\Models\Report;
 use App\Models\Review;
 use App\Services\AuditLogger;
 use App\Services\ClaimService;
+use App\Services\GoldFeatures;
 use App\Services\Kyc\BadgeService;
 use App\Services\Kyc\KycReviewService;
 use App\Services\PlaceEditService;
@@ -41,21 +42,38 @@ class ReviewQueueController extends Controller
             ? KycSubmission::with(['place', 'account'])->where('status', 'under_review')->orderBy('submitted_at')->get()->map(fn ($s) => $kyc->queueRow($s))
             : collect();
 
-        // Reviews and reports sit in the same queue (PRD section 16).
+        // Reviews and reports sit in the same queue (PRD section 16). Gold feature "review_priority": a gold place's
+        // review or report is handled first. The switch is read once and never touches anything but the order.
+        $priorityOn = app(GoldFeatures::class)->switchedOn('review_priority');
         $reviews = Review::where('reviews.status', ModerationStatus::Pending->value)
             ->join('places', 'places.id', '=', 'reviews.place_id')->join('users', 'users.id', '=', 'reviews.user_id')
-            ->select('reviews.id', 'reviews.created_at', 'reviews.rating', 'reviews.body', 'users.name as author', 'places.id as place_id', 'places.name as place_name', 'places.verified_until', 'places.badge_suspended_at', 'places.badge_tier')
-            ->get()->map(fn ($r) => ['type' => 'review'] + self::withBadge($r->toArray()));
+            ->select('reviews.id', 'reviews.created_at', 'reviews.rating', 'reviews.body', 'users.name as author', 'places.id as place_id', 'places.name as place_name', 'places.verified_until', 'places.badge_suspended_at', 'places.badge_tier', 'places.gold_until')
+            ->get()->map(fn ($r) => self::withPriority(['type' => 'review'] + self::withBadge($r->toArray()), $priorityOn));
         $photos = Photo::where('photos.status', ModerationStatus::Pending->value)
             ->join('places', 'places.id', '=', 'photos.place_id')
             ->select('photos.id', 'photos.created_at', 'photos.source', 'photos.storage_key', 'places.id as place_id', 'places.name as place_name', 'places.verified_until', 'places.badge_suspended_at', 'places.badge_tier')
             ->get()->map(fn ($r) => ['type' => 'photo'] + self::withBadge($r->toArray()));
         $reports = Report::where('reports.status', 'open')
             ->join('places', 'places.id', '=', 'reports.place_id')->leftJoin('reviews', 'reviews.id', '=', 'reports.review_id')
-            ->select('reports.id', 'reports.created_at', 'reports.reason', 'reports.review_id', 'reviews.rating as review_rating', 'reviews.body as review_body', 'places.id as place_id', 'places.name as place_name', 'places.verified_until', 'places.badge_suspended_at', 'places.badge_tier')
-            ->get()->map(fn ($r) => ['type' => 'report'] + self::withBadge($r->toArray()));
+            ->select('reports.id', 'reports.created_at', 'reports.reason', 'reports.review_id', 'reviews.rating as review_rating', 'reviews.body as review_body', 'places.id as place_id', 'places.name as place_name', 'places.verified_until', 'places.badge_suspended_at', 'places.badge_tier', 'places.gold_until')
+            ->get()->map(fn ($r) => self::withPriority(['type' => 'report'] + self::withBadge($r->toArray()), $priorityOn));
 
-        return response()->json(['data' => $claims->concat($edits)->concat($kycRows)->concat($reviews)->concat($photos)->concat($reports)->sortBy('created_at')->values()->all()]);
+        // Gold rows first, then everything else, each group oldest first.
+        $rows = $claims->concat($edits)->concat($kycRows)->concat($reviews)->concat($photos)->concat($reports)
+            ->map(fn ($r) => $r + ['priority' => false])
+            ->sortBy([['priority', 'desc'], ['created_at', 'asc']])->values()->all();
+
+        return response()->json(['data' => $rows]);
+    }
+
+    /** Gold feature "review_priority": is this row from a place that shows the gold badge now? */
+    private static function withPriority(array $row, bool $switchOn): array
+    {
+        $gold = $switchOn && ($row['place_badge'] ?? null) === 'gold'
+            && ! empty($row['gold_until']) && strtotime($row['gold_until'].' UTC') > time();
+        unset($row['gold_until']);
+
+        return $row + ['priority' => $gold];
     }
 
     /** Does the place show the verified badge right now? Replaces the raw columns so they never leave the server. */

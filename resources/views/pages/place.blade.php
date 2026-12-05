@@ -65,7 +65,7 @@
         <div class="review">
             <div><strong class="stars">{{ str_repeat('★', $r->rating) }}{{ str_repeat('☆', 5 - $r->rating) }}</strong> <span class="muted">{{ $r->user?->name ?? 'مستخدم' }} · {{ $r->created_at->format('d/m/Y') }}</span></div>
             @if($r->body)<p>{{ $r->body }}</p>@endif
-            @if($r->owner_reply)<p class="reply"><strong>رد صاحب المكان:</strong> {{ $r->owner_reply }}</p>@endif
+            @if($r->owner_reply)<p class="reply {{ ($officialReply ?? false) ? 'official' : '' }}"><strong>{{ ($officialReply ?? false) ? 'رد رسمي من صاحب المكان' : 'رد صاحب المكان' }}:</strong> {{ $r->owner_reply }}</p>@endif
             <button class="btn ghost small rv-report" data-id="{{ $r->id }}">إبلاغ</button>
         </div>
     @empty
@@ -100,7 +100,7 @@
 @if($pinned)<div id="map" data-lat="{{ $place->latitude }}" data-lng="{{ $place->longitude }}"></div>@endif
 @endsection
 @push('head')<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<style>#gallery{display:flex;gap:8px;flex-wrap:wrap}#gallery img{width:110px;height:110px;object-fit:cover;border-radius:8px}.review{border-top:1px solid var(--line);padding:10px 0}.review p{margin:6px 0}.review .reply{background:var(--bg);border-radius:8px;padding:8px}.stars{color:#b45309;letter-spacing:2px}#rv-body{width:100%;min-height:80px;margin:6px 0}</style>@endpush
+<style>#gallery{display:flex;gap:8px;flex-wrap:wrap}#gallery img{width:110px;height:110px;object-fit:cover;border-radius:8px}.review{border-top:1px solid var(--line);padding:10px 0}.review p{margin:6px 0}.review .reply{background:var(--bg);border-radius:8px;padding:8px}.review .reply.official{background:var(--bg);border-inline-start:3px solid #0f766e;padding-inline-start:8px}.review .reply.official strong{color:#0f766e}.stars{color:#b45309;letter-spacing:2px}#rv-body{width:100%;min-height:80px;margin:6px 0}</style>@endpush
 @push('scripts')
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="/js/api.js"></script>

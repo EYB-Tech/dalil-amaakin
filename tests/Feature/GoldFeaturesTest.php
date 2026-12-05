@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ModerationStatus;
 use App\Enums\UserRole;
 use App\Models\AuditLog;
 use App\Models\BusinessAccount;
@@ -10,6 +11,7 @@ use App\Models\Place;
 use App\Models\PlaceMenuItem;
 use App\Models\PlaceOffer;
 use App\Models\PlaceSearchTerm;
+use App\Models\Review;
 use App\Models\User;
 use App\Services\GoldFeatures;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -354,6 +356,43 @@ class GoldFeaturesTest extends TestCase
         DB::table('places')->where('id', $gold)->update(['gold_until' => now()->subDay()]);
         $this->actingAs($owner, 'sanctum')->getJson("/api/me/places/$gold/stats")->assertStatus(422);
         $this->assertSame(2, DB::table('place_search_terms')->count());
+    }
+
+    public function test_review_priority_puts_gold_rows_first_and_labels_the_official_reply(): void
+    {
+        [$gold, $owner] = $this->place('gold');
+        [$blue] = $this->place('verified');
+        $author = User::factory()->role(UserRole::User)->create();
+
+        // The review of the free place is older: the gold one still comes first while the switch is on.
+        $old = Review::create(['place_id' => $blue, 'user_id' => $author->id, 'rating' => 4, 'body' => 'تجريبي', 'status' => ModerationStatus::Pending]);
+        DB::table('reviews')->where('id', $old->id)->update(['created_at' => now()->subDays(2)]);
+        Review::create(['place_id' => $gold, 'user_id' => $author->id, 'rating' => 5, 'body' => 'تجريبي', 'status' => ModerationStatus::Pending]);
+
+        $reviewer = User::factory()->role(UserRole::Reviewer)->create();
+        $rows = collect($this->actingAs($reviewer, 'sanctum')->getJson('/api/admin/queue')->assertOk()->json('data'))->where('type', 'review')->values();
+        $this->assertSame($gold, $rows[0]['place_id']);
+        $this->assertTrue($rows[0]['priority']);
+        $this->assertFalse($rows[1]['priority']);
+
+        // The switch off puts the queue back to plain oldest first.
+        $this->set(['review_priority' => false])->assertOk();
+        $rows = collect($this->actingAs($reviewer, 'sanctum')->getJson('/api/admin/queue')->assertOk()->json('data'))->where('type', 'review')->values();
+        $this->assertSame($blue, $rows[0]['place_id']);
+        $this->assertFalse($rows[0]['priority']);
+        $this->set(['review_priority' => true])->assertOk();
+
+        // The owner's reply is labelled official on a gold place, and a plain reply elsewhere.
+        Review::create(['place_id' => $gold, 'user_id' => User::factory()->create()->id, 'rating' => 5, 'body' => 'تجريبي',
+            'status' => ModerationStatus::Published, 'owner_reply' => 'شكرًا لزيارتك.']);
+        $this->getJson("/api/places/$gold")->assertOk()->assertJsonPath('data.reviews.0.official_reply', true);
+        $this->assertStringContainsString('رد رسمي من صاحب المكان', $this->get("/places/$gold")->assertOk()->getContent());
+
+        $this->set(['review_priority' => false])->assertOk();
+        $this->getJson("/api/places/$gold")->assertOk()->assertJsonPath('data.reviews.0.official_reply', false);
+        $html = $this->get("/places/$gold")->assertOk()->getContent();
+        $this->assertStringNotContainsString('رد رسمي من صاحب المكان', $html);
+        $this->assertStringContainsString('رد صاحب المكان', $html);
     }
 
     public function test_an_owner_cannot_touch_an_offer_of_another_place(): void
