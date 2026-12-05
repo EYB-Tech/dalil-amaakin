@@ -43,6 +43,11 @@
     @foreach($menu as $m)<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)"><div><strong>{{ $m->name }}</strong>@if($m->description)<div class="muted">{{ $m->description }}</div>@endif</div>@if($m->price_minor !== null)<div>{{ rtrim(rtrim(number_format($m->price_minor / 100, 2, '.', ''), '0'), '.') }} ج.م</div>@endif</div>@endforeach
 </div>
 @endif
+@if($offers->count())
+<div class="panel" id="offers"><h2 style="margin-top:0">العروض والخصومات</h2>
+    @foreach($offers as $o)<div style="padding:8px 0;border-bottom:1px solid var(--line)"><strong>{{ $o->title }}</strong>@if($o->description)<div class="muted">{{ $o->description }}</div>@endif @if($o->starts_on || $o->ends_on)<div class="muted">@if($o->starts_on)من {{ $o->starts_on->format('d/m/Y') }}@endif @if($o->ends_on)حتى {{ $o->ends_on->format('d/m/Y') }}@endif</div>@endif</div>@endforeach
+</div>
+@endif
 @if($photos->count())
 <div class="panel"><h2 style="margin-top:0">الصور</h2><div id="gallery">
     @foreach($photos as $ph)<a href="/storage/{{ $ph->storage_key }}" target="_blank" rel="noopener"><img src="/storage/{{ $ph->storage_key }}" alt="{{ $place->name }}" loading="lazy"></a>@endforeach

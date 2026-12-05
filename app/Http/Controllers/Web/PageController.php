@@ -13,6 +13,7 @@ use App\Models\Photo;
 use App\Models\Place;
 use App\Models\PlaceEvent;
 use App\Models\PlaceMenuItem;
+use App\Models\PlaceOffer;
 use App\Models\Review;
 use App\Services\FeaturedService;
 use App\Services\GoldFeatures;
@@ -106,6 +107,7 @@ class PageController extends Controller
             'reviews' => $reviews, 'ratingAvg' => $reviews->count() ? round($reviews->avg('rating'), 1) : null, 'ratingCount' => $reviews->count(),
             'photos' => Photo::where('place_id', $place->id)->where('status', ModerationStatus::Published)->latest()->limit(20)->get(),
             'menu' => app(GoldFeatures::class)->placeHas($place, 'menu') ? PlaceMenuItem::where('place_id', $place->id)->where('is_available', true)->orderBy('sort')->orderBy('id')->get() : collect(),
+            'offers' => app(GoldFeatures::class)->placeHas($place, 'offers') ? PlaceOffer::currentFor($place->id)->get() : collect(),
             'hours' => $hours->describe($place->id), 'openStatus' => $hours->status($place->id)]);
     }
 

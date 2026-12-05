@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\Admin\UserRoleController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\KycController;
 use App\Http\Controllers\Api\MenuController;
+use App\Http\Controllers\Api\OfferController;
 use App\Http\Controllers\Api\OwnerPlaceController;
 use App\Http\Controllers\Api\PhotoController;
 use App\Http\Controllers\Api\PlaceController;
@@ -22,6 +23,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('sla', [SlaSettingsController::class, 'publicShow']);
 Route::get('places/{place}/menu', [MenuController::class, 'index'])->whereNumber('place');
+Route::get('places/{place}/offers', [OfferController::class, 'index'])->whereNumber('place');
 Route::get('categories', [PlaceController::class, 'categories']);
 Route::get('areas', [PlaceController::class, 'areas']);
 Route::get('places/nearby', [PlaceController::class, 'nearby'])->middleware('throttle:nearby');
@@ -56,6 +58,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('places/{place}/menu', [MenuController::class, 'store'])->whereNumber('place');
     Route::patch('places/{place}/menu/{item}', [MenuController::class, 'update'])->whereNumber('place')->whereNumber('item');
     Route::delete('places/{place}/menu/{item}', [MenuController::class, 'destroy'])->whereNumber('place')->whereNumber('item');
+    Route::get('me/places/{place}/offers', [OfferController::class, 'mine'])->whereNumber('place');
+    Route::post('places/{place}/offers', [OfferController::class, 'store'])->whereNumber('place');
+    Route::patch('places/{place}/offers/{offer}', [OfferController::class, 'update'])->whereNumber('place')->whereNumber('offer');
+    Route::delete('places/{place}/offers/{offer}', [OfferController::class, 'destroy'])->whereNumber('place')->whereNumber('offer');
     Route::post('places/{place}/photos', [PhotoController::class, 'store'])->whereNumber('place')->middleware('throttle:photos');
 
     Route::prefix('kyc/submissions')->middleware(['role:owner', 'json-only'])->group(function () {

@@ -8,6 +8,7 @@ use App\Models\BusinessAccount;
 use App\Models\Photo;
 use App\Models\Place;
 use App\Models\PlaceMenuItem;
+use App\Models\PlaceOffer;
 use App\Models\User;
 use App\Services\GoldFeatures;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -216,5 +217,44 @@ class GoldFeaturesTest extends TestCase
 
         $this->actingAs($ownerA, 'sanctum')->patchJson("/api/places/$a/menu/{$item->id}", ['name' => 'z'])->assertNotFound();
         $this->actingAs($ownerA, 'sanctum')->deleteJson("/api/places/$a/menu/{$item->id}")->assertNotFound();
+    }
+
+    public function test_offers_are_owner_only_gold_only_and_follow_the_switch(): void
+    {
+        [$gold, $owner] = $this->place('gold');
+        [$blue, $blueOwner] = $this->place('verified');
+        [, $stranger] = $this->place('gold');
+
+        $this->actingAs($blueOwner, 'sanctum')->postJson("/api/places/$blue/offers", ['title' => 'x'])->assertStatus(422);
+        $this->actingAs($stranger, 'sanctum')->postJson("/api/places/$gold/offers", ['title' => 'x'])->assertForbidden();
+        $this->actingAs($owner, 'sanctum')->postJson("/api/places/$gold/offers", ['title' => 'x', 'starts_on' => '2026-12-10', 'ends_on' => '2026-12-01'])->assertJsonValidationErrors('ends_on');
+
+        $this->actingAs($owner, 'sanctum')->postJson("/api/places/$gold/offers", ['title' => 'تجريبي خصم حالي', 'description' => 'على كل المنيو'])->assertCreated();
+        $old = $this->actingAs($owner, 'sanctum')->postJson("/api/places/$gold/offers", ['title' => 'تجريبي عرض منتهي', 'starts_on' => '2020-01-01', 'ends_on' => '2020-02-01'])->assertCreated()->json('data.id');
+        $this->actingAs($owner, 'sanctum')->patchJson("/api/places/$gold/offers/$old", ['is_active' => false])->assertOk();
+
+        // Public list and page show only current active offers.
+        $this->getJson("/api/places/$gold/offers")->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.title', 'تجريبي خصم حالي');
+        $this->get("/places/$gold")->assertOk()->assertSee('العروض والخصومات')->assertSee('تجريبي خصم حالي')->assertDontSee('تجريبي عرض منتهي');
+        // The owner sees everything, with the enabled flag.
+        $this->actingAs($owner, 'sanctum')->getJson("/api/me/places/$gold/offers")->assertOk()->assertJsonPath('enabled', true)->assertJsonCount(2, 'data');
+
+        $this->set(['offers' => false])->assertOk();
+        $this->getJson("/api/places/$gold/offers")->assertOk()->assertJsonCount(0, 'data');
+        $this->get("/places/$gold")->assertOk()->assertDontSee('العروض والخصومات');
+        $this->actingAs($owner, 'sanctum')->postJson("/api/places/$gold/offers", ['title' => 'y'])->assertStatus(422);
+        $this->assertSame(2, DB::table('place_offers')->where('place_id', $gold)->count());
+
+        $this->assertSame(3, AuditLog::whereIn('action', ['offer.added', 'offer.changed'])->count());
+    }
+
+    public function test_an_owner_cannot_touch_an_offer_of_another_place(): void
+    {
+        [$a, $ownerA] = $this->place('gold');
+        [$b] = $this->place('gold');
+        $offer = PlaceOffer::create(['place_id' => $b, 'title' => 'تجريبي']);
+
+        $this->actingAs($ownerA, 'sanctum')->patchJson("/api/places/$a/offers/{$offer->id}", ['title' => 'z'])->assertNotFound();
+        $this->actingAs($ownerA, 'sanctum')->deleteJson("/api/places/$a/offers/{$offer->id}")->assertNotFound();
     }
 }

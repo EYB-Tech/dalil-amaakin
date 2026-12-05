@@ -11,7 +11,7 @@ Turning one off hides it and rejects its endpoints; nothing else depends on it. 
 | `contact_buttons` | Direct WhatsApp button (primary style) and a booking link (https only) | built |
 | `photos_extra` | Up to 15 owner photos (free places: 5; pending and published count) | built |
 | `menu` | Menu or product list with prices | built: `place_menu_items`, owner CRUD (max 100 items), public list and a section on the place page; price in piastres, shown in EGP; hidden (not deleted) when the switch or gold is off |
-| `offers` | Offers and discounts on the place page | not yet |
+| `offers` | Offers and discounts on the place page | built: `place_offers`, owner CRUD (max 20 offers), optional start/end dates, public list and place-page section show current active offers only; hidden (not deleted) when the switch or gold is off |
 | `special_hours` | Exceptional hours and holidays beyond the normal limit | not yet |
 | `branches` | Several places under one account | not yet |
 | `team` | Team members with roles | not yet |
