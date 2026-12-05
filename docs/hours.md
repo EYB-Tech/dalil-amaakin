@@ -7,4 +7,4 @@ Tables `place_hours` and `place_hour_exceptions` (phase 0 schema). Weekday is IS
 - `OpeningHours::status()` is computed on the server. A place with no hours has status `null`: no label, and it never matches the open filter.
 - `PUT /api/places/{id}/hours` (owner of the place) replaces the schedule in one transaction and writes `place.hours_updated` to the audit log with counts only. Hours are the owner's own data and are not reviewed, unlike name, phone and pin.
 - `GET /api/places/nearby?open_now=1` fetches up to 300 candidates by distance, keeps the open ones, then cuts to the limit. Each result carries `open_now` and `open_until`.
-- Not built yet: the owner screen for editing hours (the API exists), photos, reviews, dashboard counters, Featured, manual billing.
+- Owner screens that use this API: `/owner/hours/{place}` (edit hours and exceptional days), and the counters on `/owner`.

@@ -2,7 +2,7 @@
 
 Nearest-place directory with owner claims and human-reviewed verification. Laravel + MySQL 8.
 
-Status: phases 0 to 3 built, except Featured placement (waits for the owner's written approval). Places, nearby, claims, review queue, PWA, KYC with blue and gold badges, hours, photos, reviews, owner counters and peer comparison, manual billing. Docs per feature are in `docs/`.
+Status: phases 0 to 3 built, plus the nine gold features (each with its own admin switch), Featured placement with automatic renewal, and manual billing. Places, nearby, claims, review queue, PWA, KYC with blue and gold badges, hours, photos, reviews, owner counters, search words and peer comparison. Docs per feature are in `docs/`.
 
 ## Requirements
 - PHP 8.3+ with `pdo_mysql`
