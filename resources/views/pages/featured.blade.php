@@ -43,6 +43,7 @@ async function list(){const d=await api.call('GET','/admin/featured');
  $('list').innerHTML=d.data.map(g=>`<div class="panel" data-id="${g.id}"><strong>${e(g.place_name||'')}</strong> <span class="meta ltr">#${g.place_id}</span>
   <div class="meta">${KD[g.kind]} · ${ST[g.state]} · من ${dt(g.starts_at)} إلى ${dt(g.ends_at)}${g.invoice_id?' · فاتورة '+g.invoice_id:''}</div>
   ${g.state==='canceled'?`<div class="meta">سبب الإلغاء: ${e(g.cancel_reason)}</div>`:''}
+  ${(g.state==='active'||g.state==='scheduled')?`<div class="meta"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" class="auto" style="width:auto" ${g.auto_renew?'checked':''}> تجديد تلقائي (تصدر فاتورة قبل الانتهاء)</label></div>${g.renewal_invoice_id?`<div class="meta">فاتورة التجديد: <span class="ltr">#${g.renewal_invoice_id}</span></div>`:''}<label>رقم الفاتورة المدفوعة للتجديد</label><input class="inv" inputmode="numeric" dir="ltr"><div class="actions"><button class="btn primary small" data-renew>جدّد</button></div>`:''}
   ${(g.state==='active'||g.state==='scheduled')?`<label>سبب الإلغاء</label><input class="why"><div class="actions"><button class="btn ghost small" data-cancel>إلغاء الآن</button></div>`:''}</div>`).join('')||'<div class="notice">لا توجد اشتراكات.</div>';}
 $('do-login').onclick=async()=>{try{await api.login($('login').value,$('password').value);await load();}catch(x){$('auth-msg').textContent='البيانات غير صحيحة.';}};
 $('save-settings').onclick=async()=>{try{const n=Math.round(parseFloat(String($('s-price').value).replace(',','.'))*100);
@@ -53,6 +54,12 @@ $('grant').onclick=async()=>{try{await api.call('POST','/admin/featured',{place_
  $('g-msg').textContent='تم التفعيل.';await list();}catch(x){$('g-msg').textContent=err(x);}};
 $('list').onclick=async(ev)=>{const b=ev.target.closest('[data-cancel]');if(!b)return;const p=b.closest('[data-id]');
  try{await api.call('POST',`/admin/featured/${p.dataset.id}/cancel`,{reason:p.querySelector('.why').value});await list();}catch(x){alert(err(x));}};
+// Renewal: a paid invoice starts the next grant where the current one ends. Nothing is charged from here.
+$('list').addEventListener('click',async(ev)=>{const b=ev.target.closest('[data-renew]');if(!b)return;const p=b.closest('[data-id]');
+ try{await api.call('POST',`/admin/featured/${p.dataset.id}/renew`,{invoice_id:+p.querySelector('.inv').value});await list();}catch(x){alert(err(x));}});
+// Auto-renew: only decides whether the daily job issues a renewal invoice.
+$('list').addEventListener('change',async(ev)=>{if(!ev.target.classList.contains('auto'))return;const p=ev.target.closest('[data-id]');
+ try{await api.call('POST',`/admin/featured/${p.dataset.id}/auto-renew`,{auto_renew:ev.target.checked});await list();}catch(x){ev.target.checked=!ev.target.checked;alert(err(x));}});
 if(api.token())load();
 </script>
 @endpush

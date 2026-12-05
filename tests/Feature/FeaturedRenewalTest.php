@@ -102,6 +102,15 @@ class FeaturedRenewalTest extends TestCase
         $this->actingAs($admin, 'sanctum')->postJson("/api/admin/featured/$gid/renew", ['invoice_id' => $this->paidInvoice($pid, $acct, $admin->id)->id])->assertStatus(422);
     }
 
+    public function test_the_featured_screen_offers_auto_renew_and_renewal(): void
+    {
+        $html = $this->get('/admin/featured')->assertOk()->getContent();
+        $this->assertStringContainsString('تجديد تلقائي', $html);
+        $this->assertStringContainsString('auto-renew', $html);
+        $this->assertStringContainsString('data-renew', $html);
+        $this->assertStringContainsString('admin-errors.js', $html);
+    }
+
     public function test_only_an_admin_toggles_auto_renew_and_the_change_is_audited(): void
     {
         [, $owner, , $gid] = $this->grantedPlace(5);
