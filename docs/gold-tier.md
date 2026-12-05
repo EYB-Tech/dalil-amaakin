@@ -10,11 +10,13 @@ Every criterion and every feature is its own switch, so one item can change with
 - Gold submissions need the verified documents plus a premises proof capture; the reviewer approval is refused while any enabled criterion is unmet.
 - The owner approved a catalogue of nine features on 5 Dec 2026 (see `docs/gold-features.md`). The old config switches (bulk edit, API) are gone: they were not in the approved list.
 
-Original proposal below (kept for reference).
-
 Built earlier: the `gold` value in `KycTier`, `places.badge_tier` (`verified` or `gold`), `Place::badgeLevel()`, a gold icon on every surface (same component, `--verified-gold`, plus an inner ring so it differs by shape, not only colour). Requests for gold are refused (422) and no reviewer path grants it. Nothing paid is wired.
 
-## Proposed eligibility (all of it, on top of the blue tier)
+## Eligibility (all of it, on top of the blue tier)
+
+Built: `GoldCriteria::automatic()` computes items 1 and 2 from data, passes item 5 through (the reviewer records the
+second callback on the gold submission), and `GoldCriteria::unmet()` refuses the approval while any enabled item is
+missing; items 3 and 4 are reviewer checklist answers under the same keys.
 
 | # | Requirement | Check |
 |---|---|---|
@@ -23,28 +25,43 @@ Built earlier: the `gold` value in `KycTier`, `places.badge_tier` (`verified` or
 | 3 | Commercial register extract issued in the last 90 days, business name matches the place name or a registered trade name | reviewer checklist |
 | 4 | Proof of premises at the place address: lease or ownership deed, or a utility bill under 3 months old, in the entity's name | reviewer checklist, address compared by the reviewer |
 | 5 | Second callback to the published phone, answered by the owner | reviewer records `reached_confirmed` again |
-| 6 | If the place lists a website or social page: ownership proven (DNS TXT record or a code placed in the page bio) | automatic check, reviewer sees the result |
+| 6 | If the place lists a website or social page: ownership proven (DNS TXT record or a code placed in the page bio) | **not built**: `GoldCriteria::siteOwnershipProven()` is a stub that returns false, so while this criterion is on a place that lists a website can never pass. With the criterion off it neither blocks nor counts |
 
-## Proposed account features it unlocks (not built)
+## Account features it unlocks
 
-| Feature | Technical effect |
-|---|---|
-| Several branches under one account | `places` already hangs off a business account; needs a branch group id and a per-branch gold check, since premises proof is per address |
-| Team members with roles (owner, editor, viewer) | new `account_members` table, role middleware, audit of who changed what |
-| Bulk edit | CSV import/export with a preview step; every row still goes through `PlaceEditService` so badge suspension rules apply |
-| Stats | counts of views, calls and direction taps per place per day, no visitor identity or coordinates stored |
-| Review priority | queue sort key; the SLA clock is unchanged |
-| Reply to reports | a response field on a report, shown to the reviewer; does not remove the report |
-| API | read-only token per account, rate limited; defer |
+The four that the owner approved are built as gold features, each with its own admin switch (`docs/gold-features.md`):
+a feature works only while its switch is on AND the place shows the gold badge now.
 
-## Falling back (proposal)
+| Feature | Status | Technical effect |
+|---|---|---|
+| Several branches under one account | built (`branches`) | a gold place page shows the other published places of the same business account, up to 20; hidden when the switch or gold is off |
+| Team members with roles | built (`team`) | `business_account_members` with the roles manager and editor, max 10, owner-only management API, audited; editors cannot delete. No viewer role was built: read access stays with the owner |
+| Stats | built (`stats`) | the four 30-day counters stay open to every owner; gold adds anonymous search words per place and the owner screen `/owner/stats/{place}`; no visitor identity or coordinates stored |
+| Review priority | built (`review_priority`) | reviews and reports of gold places go first in the moderation queue, and the owner's reply carries the official label; the SLA clock is unchanged |
+| Bulk edit | not built | CSV import/export with a preview step; every row still goes through `PlaceEditService` so badge suspension rules apply |
+| Reply to reports | not built | a response field on a report, shown to the reviewer; does not remove the report |
+| API | not built | read-only token per account, rate limited |
 
-- Name, phone, address or pin change: both badges are hidden, as today. New documents restore them (gold needs items 3 and 4 again if the address changed).
-- Premises proof expires or lease ends: gold drops to blue on that date, automatically. Blue is not affected.
-- Upheld report: gold is removed, blue goes to review.
+## Falling back
+
+Built:
+
+- Name, phone, address or pin change: both badges are hidden, as today. New documents restore them (gold needs items 3
+  and 4 again if the address changed).
+- Upheld report: gold is removed and blue goes to review (`gold.rules.report_ends_gold`, its own switch).
 - Reviewer revoke: removes whatever the reviewer names, with a reason code.
-- Coming back: submit the missing documents, a reviewer approves. Needs a separate `gold_until` next to `verified_until`, so gold can end without touching blue.
+- Coming back: submit the missing documents and a reviewer approves. `gold_until` sits next to `verified_until`, so gold
+  can end without touching blue, and the place falls back to blue on that date with no job.
 
-## Validity and renewal (proposal)
+Not built:
 
-12 months, capped at the end date of the premises proof. Renewal notice 30 days before, same as blue. A gold renewal is a full review of items 3 to 5.
+- Premises proof expires or lease ends: gold would drop to blue on that date. `gold_until` is capped at the end of the
+  blue badge today, not at the date of the premises proof.
+- The renewal notice.
+
+## Validity and renewal
+
+Built: 12 months (`gold.validity_months`), capped at the end date of the blue badge.
+
+Not built: the renewal notice 30 days before (`gold.rules.renewal_notice_days`), and the gold renewal review of items 3
+to 5 as its own flow; a renewal today is a fresh reviewer decision.

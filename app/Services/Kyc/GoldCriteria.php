@@ -12,7 +12,7 @@ use App\Models\Report;
  * single item can be changed or turned off without touching the rest. Criteria marked automatic are computed from data;
  * the rest are answered by the reviewer and stored in the decision checklist under the same key.
  *
- * Nothing here prices anything or changes search order: Featured is a separate, unapproved item.
+ * Nothing here prices anything or changes search order: Featured is a separate, approved item (see docs/featured.md).
  */
 final class GoldCriteria
 {

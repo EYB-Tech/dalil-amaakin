@@ -27,7 +27,15 @@ payment stays out of scope.
   There are no card, bank or token columns anywhere.
 - Marking an invoice paid does NOT change a tier, a badge or a ranking. Money and badges are separate decisions.
 
+## Featured
+
+Featured placement and its ranking rule are built and approved (5 Dec 2026); the rules are in `docs/featured.md`.
+Billing supplies only the money side: a paid grant needs a PAID invoice of the same account (and of the same place when
+the invoice names one), one invoice buys one grant, and paying an invoice features nothing until an admin activates the
+grant. Automatic renewal issues the renewal invoice itself; the renewal still needs a paid invoice, exactly like a first
+grant.
+
 ## Not built on purpose
 
-- Any price list, plan or amount default. The admin types the amount.
-- Featured placement and its ranking rule. It waits for the owner's approval of a written proposal.
+- Any price list, plan or amount default. The admin types the amount. The Featured price in the settings is only a
+  default shown in the form, never a charge.
