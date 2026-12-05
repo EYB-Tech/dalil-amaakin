@@ -17,7 +17,7 @@
         <dt>التصنيف</dt><dd>{{ $place->category->name_ar }}</dd>
         @if($place->area)<dt>المنطقة</dt><dd>{{ $place->area->name_ar }}, {{ $place->governorate->name_ar }}</dd>@endif
         @if($place->address_text)<dt>العنوان</dt><dd>{{ $place->address_text }}</dd>@endif
-        @if($place->phone)<dt>الهاتف</dt><dd class="ltr">{{ $place->phone }}</dd>@endif
+        @if($place->phone)<dt>الهاتف</dt><dd><span class="ltr">{{ $place->phone }}</span></dd>@endif
         @if($place->website)<dt>الموقع</dt><dd><a href="{{ $place->website }}" rel="nofollow noopener">{{ $place->website }}</a></dd>@endif
     </dl>
     @if($openStatus)
