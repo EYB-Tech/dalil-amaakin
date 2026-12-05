@@ -12,8 +12,10 @@ use App\Models\Governorate;
 use App\Models\Photo;
 use App\Models\Place;
 use App\Models\PlaceEvent;
+use App\Models\PlaceMenuItem;
 use App\Models\Review;
 use App\Services\FeaturedService;
+use App\Services\GoldFeatures;
 use App\Services\OpeningHours;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -103,6 +105,7 @@ class PageController extends Controller
         return view('pages.place', ['featured' => app(FeaturedService::class)->isFeatured($place), 'place' => $place, 'pinned' => $place->location_status->value === 'pinned' && $place->latitude !== null,
             'reviews' => $reviews, 'ratingAvg' => $reviews->count() ? round($reviews->avg('rating'), 1) : null, 'ratingCount' => $reviews->count(),
             'photos' => Photo::where('place_id', $place->id)->where('status', ModerationStatus::Published)->latest()->limit(20)->get(),
+            'menu' => app(GoldFeatures::class)->placeHas($place, 'menu') ? PlaceMenuItem::where('place_id', $place->id)->where('is_available', true)->orderBy('sort')->orderBy('id')->get() : collect(),
             'hours' => $hours->describe($place->id), 'openStatus' => $hours->status($place->id)]);
     }
 

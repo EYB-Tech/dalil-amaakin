@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\BusinessAccount;
 use App\Models\Photo;
 use App\Models\Place;
+use App\Models\PlaceMenuItem;
 use App\Models\User;
 use App\Services\GoldFeatures;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -178,5 +179,42 @@ class GoldFeaturesTest extends TestCase
             $this->actingAs($visitor, 'sanctum')->post("/api/places/{$blue}/photos", ['photo' => UploadedFile::fake()->image('v.jpg', 200, 200), 'consent' => '1'], ['Accept' => 'application/json'])->assertCreated();
         }
         $this->upload($blueOwner, $blue)->assertCreated();
+    }
+
+    public function test_menu_is_owner_only_gold_only_and_follows_the_switch(): void
+    {
+        [$gold, $owner] = $this->place('gold');
+        [$blue, $blueOwner] = $this->place('verified');
+        [, $stranger] = $this->place('gold');
+
+        $this->actingAs($blueOwner, 'sanctum')->postJson("/api/places/$blue/menu", ['name' => 'x'])->assertStatus(422);
+        $this->actingAs($stranger, 'sanctum')->postJson("/api/places/$gold/menu", ['name' => 'x'])->assertForbidden();
+        $this->actingAs($owner, 'sanctum')->postJson("/api/places/$gold/menu", ['name' => 'x', 'price_minor' => -1])->assertStatus(422);
+
+        $id = $this->actingAs($owner, 'sanctum')->postJson("/api/places/$gold/menu", ['name' => 'تجريبي شاي', 'price_minor' => 1550, 'sort' => 1])
+            ->assertCreated()->assertJsonPath('data.price', '15.50')->json('data.id');
+        $this->actingAs($owner, 'sanctum')->postJson("/api/places/$gold/menu", ['name' => 'تجريبي قهوة', 'price_minor' => 2000, 'sort' => 0])->assertCreated();
+        $this->actingAs($owner, 'sanctum')->patchJson("/api/places/$gold/menu/$id", ['is_available' => false])->assertOk();
+
+        $this->getJson("/api/places/$gold/menu")->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.name', 'تجريبي قهوة');
+        $this->get("/places/$gold")->assertOk()->assertSee('القائمة والأسعار')->assertSee('تجريبي قهوة')->assertDontSee('تجريبي شاي');
+
+        $this->set(['menu' => false])->assertOk();
+        $this->getJson("/api/places/$gold/menu")->assertOk()->assertJsonCount(0, 'data');
+        $this->get("/places/$gold")->assertOk()->assertDontSee('القائمة والأسعار');
+        $this->actingAs($owner, 'sanctum')->postJson("/api/places/$gold/menu", ['name' => 'y'])->assertStatus(422);
+        $this->assertSame(2, DB::table('place_menu_items')->where('place_id', $gold)->count());
+
+        $this->assertSame(3, AuditLog::whereIn('action', ['menu.item_added', 'menu.item_changed'])->count());
+    }
+
+    public function test_an_owner_cannot_touch_an_item_of_another_place(): void
+    {
+        [$a, $ownerA] = $this->place('gold');
+        [$b] = $this->place('gold');
+        $item = PlaceMenuItem::create(['place_id' => $b, 'name' => 'تجريبي']);
+
+        $this->actingAs($ownerA, 'sanctum')->patchJson("/api/places/$a/menu/{$item->id}", ['name' => 'z'])->assertNotFound();
+        $this->actingAs($ownerA, 'sanctum')->deleteJson("/api/places/$a/menu/{$item->id}")->assertNotFound();
     }
 }
