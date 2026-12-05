@@ -29,5 +29,5 @@ Route::view('/admin/coupons', 'pages.coupons');
 
 // Legal texts. Each document keeps its own friendly path from config/legal.php.
 foreach ((array) config('legal.documents') as $legalKey => $legalMeta) {
-    Route::get($legalMeta['route'], [LegalPageController::class, 'show'])->defaults('key', $legalKey);
+    Route::get($legalMeta['route'], [LegalPageController::class, 'show'])->defaults('key', $legalKey)->name('legal.'.$legalKey);
 }

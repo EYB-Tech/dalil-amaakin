@@ -7,6 +7,7 @@ use App\Services\AuditLogger;
 use App\Services\LegalTextService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -74,6 +75,7 @@ class LegalSettingsController extends Controller
                     'published' => $legal->isPublished($key),
                     'is_public' => $legal->isPublic($key),
                     'unresolved' => array_keys($legal->unresolvedFor($key)),
+                    'preview_url' => URL::temporarySignedRoute('legal.'.$key, now()->addHours(2)),
                 ])->values()->all(),
         ];
     }

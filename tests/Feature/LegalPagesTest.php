@@ -9,6 +9,7 @@ use App\Services\SlaSettings;
 use Database\Seeders\LegalDocumentsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class LegalPagesTest extends TestCase
@@ -34,6 +35,11 @@ class LegalPagesTest extends TestCase
         );
     }
 
+    private function preview(string $key): string
+    {
+        return URL::temporarySignedRoute('legal.'.$key, now()->addMinutes(10));
+    }
+
     private function fillDecisions(string $document): void
     {
         foreach (app(LegalTextService::class)->decisions() as $key => $decision) {
@@ -50,9 +56,9 @@ class LegalPagesTest extends TestCase
         }
     }
 
-    public function test_an_admin_sees_the_draft_with_noindex_and_the_open_decisions(): void
+    public function test_a_signed_preview_shows_the_draft_with_noindex_and_the_open_decisions(): void
     {
-        $response = $this->actingAs($this->admin(), 'sanctum')->get('/terms');
+        $response = $this->get($this->preview('terms'));
 
         $response->assertOk()
             ->assertSee('مسودة غير منشورة')
@@ -70,7 +76,7 @@ class LegalPagesTest extends TestCase
             $this->admin(),
         );
 
-        $html = $this->actingAs($this->admin(), 'sanctum')->get('/sla')->assertOk()->getContent();
+        $html = $this->get($this->preview('sla'))->assertOk()->getContent();
 
         $this->assertStringContainsString('99.5%', $html);
         $this->assertStringContainsString('12 ساعة عمل', $html);
@@ -101,7 +107,7 @@ class LegalPagesTest extends TestCase
 
     public function test_the_privacy_data_table_renders_as_an_html_table(): void
     {
-        $html = $this->actingAs($this->admin(), 'sanctum')->get('/privacy')->assertOk()->getContent();
+        $html = $this->get($this->preview('privacy'))->assertOk()->getContent();
 
         $this->assertStringContainsString('<table>', $html);
         $this->assertStringContainsString('<th>', $html);
@@ -111,7 +117,7 @@ class LegalPagesTest extends TestCase
 
     public function test_the_consent_page_shows_the_document_version(): void
     {
-        $this->actingAs($this->admin(), 'sanctum')->get('/kyc-consent')
+        $this->get($this->preview('consent'))
             ->assertOk()
             ->assertSee('نسخة النص')
             ->assertDontSee('[[version]]', false);
@@ -154,8 +160,8 @@ class LegalPagesTest extends TestCase
 
         $this->assertFalse(app(LegalTextService::class)->isPublished('terms'));
 
-        // The admin is still signed in from the call above, so the page is the draft view, not the public one.
-        $this->get('/terms')->assertOk()->assertSee('مسودة غير منشورة');
+        $this->get('/terms')->assertNotFound();
+        $this->get($this->preview('terms'))->assertOk()->assertSee('مسودة غير منشورة');
         $this->assertFalse(app(LegalTextService::class)->isPublic('terms'));
     }
 

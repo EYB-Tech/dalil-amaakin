@@ -28,8 +28,9 @@ Four texts, built from the approved draft (owner approval, 5 Dec 2026):
 A document is public only when an admin published it **and** none of its
 decisions is still open. Until then:
 
-- guests get a 404; a signed-in admin sees the page with a draft banner listing
-  the open decisions;
+- the plain URL is a 404 for everyone; the admin page hands out a signed preview
+  link (`URL::temporarySignedRoute`, valid 2 hours) that shows the page with a
+  draft banner listing the open decisions;
 - the page sends `noindex,nofollow`;
 - the footer links only public documents.
 
