@@ -55,8 +55,9 @@ class ReviewQueueController extends Controller
             ->get()->map(fn ($r) => ['type' => 'photo'] + self::withBadge($r->toArray()));
         $reports = Report::where('reports.status', 'open')
             ->join('places', 'places.id', '=', 'reports.place_id')->leftJoin('reviews', 'reviews.id', '=', 'reports.review_id')
-            ->select('reports.id', 'reports.created_at', 'reports.reason', 'reports.review_id', 'reviews.rating as review_rating', 'reviews.body as review_body', 'places.id as place_id', 'places.name as place_name', 'places.verified_until', 'places.badge_suspended_at', 'places.badge_tier', 'places.gold_until')
-            ->get()->map(fn ($r) => self::withPriority(['type' => 'report'] + self::withBadge($r->toArray()), $priorityOn));
+            ->select('reports.id', 'reports.created_at', 'reports.reason', 'reports.review_id', 'reviews.rating as review_rating', 'reviews.body as review_body', 'places.id as place_id', 'places.name as place_name', 'places.verified_until', 'places.badge_suspended_at', 'places.badge_tier', 'places.gold_until', 'reports.sla_due_at')
+            ->get()->map(fn ($r) => self::withPriority(['type' => 'report'] + self::withBadge($r->toArray())
+                + ['sla_overdue' => ! empty($r->sla_due_at) && strtotime($r->sla_due_at.' UTC') < time()], $priorityOn));
 
         // Gold rows first, then everything else, each group oldest first.
         $rows = $claims->concat($edits)->concat($kycRows)->concat($reviews)->concat($photos)->concat($reports)
