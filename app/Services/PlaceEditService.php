@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\EditStatus;
 use App\Enums\LocationStatus;
+use App\Models\BusinessAccountMember;
 use App\Models\Place;
 use App\Models\PlaceEdit;
 use App\Models\User;
@@ -23,9 +24,25 @@ final class PlaceEditService
 
     public function ownsPlace(User $user, Place $place): bool
     {
-        $acct = $user->businessAccount;
+        return $this->roleOnPlace($user, $place) !== null;
+    }
 
-        return $acct !== null && $place->claimed_business_account_id === $acct->id;
+    /**
+     * owner: the account holder, always. manager/editor: a team member, only while the team switch is on
+     * and the place is gold. null: no access. Membership rows are kept when the feature goes off.
+     */
+    public function roleOnPlace(User $user, Place $place): ?string
+    {
+        $acct = $user->businessAccount;
+        if ($acct !== null && $place->claimed_business_account_id === $acct->id) {
+            return 'owner';
+        }
+        if ($place->claimed_business_account_id === null || ! app(GoldFeatures::class)->placeHas($place, 'team')) {
+            return null;
+        }
+        $role = BusinessAccountMember::where('business_account_id', $place->claimed_business_account_id)->where('user_id', $user->id)->value('role');
+
+        return $role ?: null;
     }
 
     public function propose(Place $place, User $actor, string $field, ?string $new): PlaceEdit

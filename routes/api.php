@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\PhotoController;
 use App\Http\Controllers\Api\PlaceController;
 use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\SubscriptionRequestController;
+use App\Http\Controllers\Api\TeamController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('sla', [SlaSettingsController::class, 'publicShow']);
@@ -59,6 +60,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('places/{place}/menu/{item}', [MenuController::class, 'update'])->whereNumber('place')->whereNumber('item');
     Route::delete('places/{place}/menu/{item}', [MenuController::class, 'destroy'])->whereNumber('place')->whereNumber('item');
     Route::get('me/places/{place}/offers', [OfferController::class, 'mine'])->whereNumber('place');
+    Route::get('me/team', [TeamController::class, 'index']);
+    Route::post('me/team', [TeamController::class, 'store']);
+    Route::patch('me/team/{member}', [TeamController::class, 'update'])->whereNumber('member');
+    Route::delete('me/team/{member}', [TeamController::class, 'destroy'])->whereNumber('member');
     Route::post('places/{place}/offers', [OfferController::class, 'store'])->whereNumber('place');
     Route::patch('places/{place}/offers/{offer}', [OfferController::class, 'update'])->whereNumber('place')->whereNumber('offer');
     Route::delete('places/{place}/offers/{offer}', [OfferController::class, 'destroy'])->whereNumber('place')->whereNumber('offer');

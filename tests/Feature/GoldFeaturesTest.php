@@ -286,6 +286,42 @@ class GoldFeaturesTest extends TestCase
         $this->get("/places/$gold")->assertOk()->assertDontSee('تجريبي فرع التجمع');
     }
 
+    public function test_team_members_work_on_gold_places_and_editors_cannot_delete(): void
+    {
+        [$gold, $owner] = $this->place('gold');
+        [$blue, $blueOwner] = $this->place('verified');
+        $manager = User::factory()->role(UserRole::User)->create();
+        $editor = User::factory()->role(UserRole::User)->create();
+
+        // Team management is owner-only and needs a gold place on the account plus the switch.
+        $this->actingAs($blueOwner, 'sanctum')->postJson('/api/me/team', ['email' => $manager->email, 'role' => 'manager'])->assertStatus(422);
+        $mid = $this->actingAs($owner, 'sanctum')->postJson('/api/me/team', ['email' => $manager->email, 'role' => 'manager'])->assertCreated()->json('data.id');
+        $eid = $this->actingAs($owner, 'sanctum')->postJson('/api/me/team', ['email' => $editor->email, 'role' => 'editor'])->assertCreated()->json('data.id');
+        $this->actingAs($owner, 'sanctum')->postJson('/api/me/team', ['email' => $manager->email, 'role' => 'editor'])->assertStatus(422);
+        $this->actingAs($manager, 'sanctum')->postJson('/api/me/team', ['email' => 'a@b.c', 'role' => 'editor'])->assertForbidden();
+
+        // Members act on the account's gold places; an editor cannot delete, a manager can.
+        $item = $this->actingAs($editor, 'sanctum')->postJson("/api/places/$gold/menu", ['name' => 'تجريبي عصير'])->assertCreated()->json('data.id');
+        $this->actingAs($editor, 'sanctum')->deleteJson("/api/places/$gold/menu/$item")->assertForbidden();
+        $this->actingAs($manager, 'sanctum')->deleteJson("/api/places/$gold/menu/$item")->assertNoContent();
+
+        // Members get nothing on a place that is not gold.
+        $this->actingAs($manager, 'sanctum')->postJson("/api/places/$blue/menu", ['name' => 'x'])->assertForbidden();
+
+        // The switch off suspends member access; the rows stay.
+        $this->set(['team' => false])->assertOk();
+        $this->actingAs($manager, 'sanctum')->postJson("/api/places/$gold/menu", ['name' => 'x'])->assertForbidden();
+        $this->assertSame(2, DB::table('business_account_members')->count());
+
+        // Role change and removal are audited.
+        $this->set(['team' => true])->assertOk();
+        $this->actingAs($owner, 'sanctum')->patchJson("/api/me/team/$eid", ['role' => 'manager'])->assertOk();
+        $this->actingAs($owner, 'sanctum')->deleteJson("/api/me/team/$mid")->assertNoContent();
+        $this->assertSame(1, AuditLog::where('action', 'team.member_removed')->count());
+        $this->assertSame(1, AuditLog::where('action', 'team.member_role_changed')->count());
+        $this->assertSame(2, AuditLog::where('action', 'team.member_added')->count());
+    }
+
     public function test_an_owner_cannot_touch_an_offer_of_another_place(): void
     {
         [$a, $ownerA] = $this->place('gold');

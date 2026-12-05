@@ -62,6 +62,7 @@ class MenuController extends Controller
     public function destroy(Request $request, Place $place, PlaceMenuItem $item, PlaceEditService $edits, AuditLogger $audit): JsonResponse
     {
         $this->guard($request, $place, $edits);
+        abort_if($edits->roleOnPlace($request->user(), $place) === 'editor', 403, 'Editors cannot delete.');
         abort_unless($item->place_id === $place->id, 404);
         $item->delete();
         $audit->record('menu.item_removed', $request->user(), $place, null, ['item_id' => $item->id]);

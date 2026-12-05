@@ -62,6 +62,7 @@ class OfferController extends Controller
     public function destroy(Request $request, Place $place, PlaceOffer $offer, PlaceEditService $edits, AuditLogger $audit): JsonResponse
     {
         $this->guard($request, $place, $edits);
+        abort_if($edits->roleOnPlace($request->user(), $place) === 'editor', 403, 'Editors cannot delete.');
         abort_unless($offer->place_id === $place->id, 404);
         $offer->delete();
         $audit->record('offer.removed', $request->user(), $place, null, ['offer_id' => $offer->id]);
