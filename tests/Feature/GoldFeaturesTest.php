@@ -5,11 +5,14 @@ namespace Tests\Feature;
 use App\Enums\UserRole;
 use App\Models\AuditLog;
 use App\Models\BusinessAccount;
+use App\Models\Photo;
 use App\Models\Place;
 use App\Models\User;
 use App\Services\GoldFeatures;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Tests\Support\MakesPlaces;
 use Tests\TestCase;
 
@@ -137,5 +140,43 @@ class GoldFeaturesTest extends TestCase
     public function test_the_settings_page_lists_the_switches(): void
     {
         $this->get('/admin/settings')->assertOk()->assertSee('ميزات الباقة الذهبية');
+    }
+
+    private function upload(User $u, int $pid)
+    {
+        return $this->actingAs($u, 'sanctum')->post("/api/places/{$pid}/photos", ['photo' => UploadedFile::fake()->image('a.jpg', 200, 200)], ['Accept' => 'application/json']);
+    }
+
+    public function test_photo_limit_is_5_for_free_15_for_gold_and_follows_the_switch(): void
+    {
+        Storage::fake('public');
+        [$blue, $blueOwner] = $this->place('verified');
+        [$gold, $goldOwner] = $this->place('gold');
+        foreach (range(1, 5) as $i) {
+            $this->upload($blueOwner, $blue)->assertCreated();
+        }
+        $this->upload($blueOwner, $blue)->assertStatus(422)->assertJsonValidationErrors('photo');
+
+        foreach (range(1, 15) as $i) {
+            $this->upload($goldOwner, $gold)->assertCreated();
+        }
+        $this->upload($goldOwner, $gold)->assertStatus(422);
+
+        // A rejected photo frees a slot; the switch off puts gold back to the free cap.
+        Photo::where('place_id', $gold)->first()->forceFill(['status' => 'rejected'])->save();
+        $this->upload($goldOwner, $gold)->assertCreated();
+        $this->set(['photos_extra' => false])->assertOk();
+        $this->upload($goldOwner, $gold)->assertStatus(422);
+    }
+
+    public function test_visitor_photos_are_not_counted_in_the_owner_limit(): void
+    {
+        Storage::fake('public');
+        [$blue, $blueOwner] = $this->place('verified');
+        $visitor = User::factory()->role(UserRole::User)->create();
+        foreach (range(1, 6) as $i) {
+            $this->actingAs($visitor, 'sanctum')->post("/api/places/{$blue}/photos", ['photo' => UploadedFile::fake()->image('v.jpg', 200, 200), 'consent' => '1'], ['Accept' => 'application/json'])->assertCreated();
+        }
+        $this->upload($blueOwner, $blue)->assertCreated();
     }
 }

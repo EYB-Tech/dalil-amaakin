@@ -9,7 +9,7 @@ Turning one off hides it and rejects its endpoints; nothing else depends on it. 
 | Key | Feature | Status |
 |---|---|---|
 | `contact_buttons` | Direct WhatsApp button (primary style) and a booking link (https only) | built |
-| `photos_extra` | Up to 15 photos | not yet |
+| `photos_extra` | Up to 15 owner photos (free places: 5; pending and published count) | built |
 | `menu` | Menu or product list with prices | not yet |
 | `offers` | Offers and discounts on the place page | not yet |
 | `special_hours` | Exceptional hours and holidays beyond the normal limit | not yet |

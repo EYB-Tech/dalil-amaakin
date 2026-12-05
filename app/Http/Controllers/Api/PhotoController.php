@@ -10,8 +10,10 @@ use App\Models\BusinessAccount;
 use App\Models\Photo;
 use App\Models\Place;
 use App\Services\AuditLogger;
+use App\Services\GoldFeatures;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class PhotoController extends Controller
 {
@@ -30,6 +32,15 @@ class PhotoController extends Controller
             'photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'consent' => [$isOwner ? 'nullable' : 'accepted'],
         ]);
+
+        if ($isOwner) {
+            // Owner photos that are waiting or published count. Free places keep a small set; gold raises the cap (switchable).
+            $cap = app(GoldFeatures::class)->placeHas($place, 'photos_extra') ? (int) config('dalil.gold.limits.photos_gold_max') : (int) config('dalil.gold.limits.photos_free_max');
+            $used = Photo::where('place_id', $place->id)->where('source', PhotoSource::Owner->value)->whereIn('status', [ModerationStatus::Pending->value, ModerationStatus::Published->value])->count();
+            if ($used >= $cap) {
+                throw ValidationException::withMessages(['photo' => 'This place reached its photo limit of '.$cap.'.']);
+            }
+        }
 
         $key = $request->file('photo')->store("photos/{$place->id}", 'public');
         $photo = Photo::create([

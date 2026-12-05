@@ -48,7 +48,7 @@ return [
             'review_priority' => true,  // reviews and reports of gold places go first, plus an official owner reply
             'contact_buttons' => true,  // direct WhatsApp button and a booking link
         ],
-        'limits' => ['photos_gold_max' => 15, 'special_hours_free_max' => 5],
+        'limits' => ['photos_free_max' => 5, 'photos_gold_max' => 15, 'special_hours_free_max' => 5],
     ],
 
     'kyc' => [

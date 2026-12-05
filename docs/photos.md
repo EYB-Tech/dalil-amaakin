@@ -5,8 +5,8 @@ before they show. Visitor photos need an explicit publish consent.
 
 ## API
 
-- `POST /api/places/{place}/photos` (signed-in; throttled 10/hour per user and
-  20/hour per IP): multipart `photo` (JPEG/PNG/WebP, max 5 MB). `consent` is
+- `POST /api/places/{place}/photos` (signed-in; throttled 20/hour per user and
+  60/hour per IP): multipart `photo` (JPEG/PNG/WebP, max 5 MB). `consent` is
   required and must be accepted for visitors; owners need none. The source is
   detected server-side (owner vs visitor), never from the request.
   404 unless the place is published. New photos are `pending`.
