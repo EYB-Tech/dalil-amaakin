@@ -48,6 +48,11 @@
     @foreach($offers as $o)<div style="padding:8px 0;border-bottom:1px solid var(--line)"><strong>{{ $o->title }}</strong>@if($o->description)<div class="muted">{{ $o->description }}</div>@endif @if($o->starts_on || $o->ends_on)<div class="muted">@if($o->starts_on)من {{ $o->starts_on->format('d/m/Y') }}@endif @if($o->ends_on)حتى {{ $o->ends_on->format('d/m/Y') }}@endif</div>@endif</div>@endforeach
 </div>
 @endif
+@if($branches->count())
+<div class="panel" id="branches"><h2 style="margin-top:0">الفروع</h2>
+    @foreach($branches as $b)<div style="padding:8px 0;border-bottom:1px solid var(--line)"><a href="/places/{{ $b->id }}"><strong>{{ $b->name }}</strong></a>@if($b->area)<div class="muted">{{ $b->area->name }}@if($b->governorate)، {{ $b->governorate->name }}@endif</div>@endif</div>@endforeach
+</div>
+@endif
 @if($photos->count())
 <div class="panel"><h2 style="margin-top:0">الصور</h2><div id="gallery">
     @foreach($photos as $ph)<a href="/storage/{{ $ph->storage_key }}" target="_blank" rel="noopener"><img src="/storage/{{ $ph->storage_key }}" alt="{{ $place->name }}" loading="lazy"></a>@endforeach

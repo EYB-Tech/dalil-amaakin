@@ -108,6 +108,10 @@ class PageController extends Controller
             'photos' => Photo::where('place_id', $place->id)->where('status', ModerationStatus::Published)->latest()->limit(20)->get(),
             'menu' => app(GoldFeatures::class)->placeHas($place, 'menu') ? PlaceMenuItem::where('place_id', $place->id)->where('is_available', true)->orderBy('sort')->orderBy('id')->get() : collect(),
             'offers' => app(GoldFeatures::class)->placeHas($place, 'offers') ? PlaceOffer::currentFor($place->id)->get() : collect(),
+            // Gold feature "branches": the other published places of the same account, linked as a branch group.
+            'branches' => $place->claimed_business_account_id && app(GoldFeatures::class)->placeHas($place, 'branches')
+                ? Place::with(['area', 'governorate'])->where('claimed_business_account_id', $place->claimed_business_account_id)->where('status', PlaceStatus::Published)->whereKeyNot($place->id)->orderBy('name')->limit(20)->get()
+                : collect(),
             'hours' => $hours->describe($place->id), 'openStatus' => $hours->status($place->id)]);
     }
 

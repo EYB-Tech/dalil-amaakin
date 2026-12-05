@@ -13,7 +13,7 @@ Turning one off hides it and rejects its endpoints; nothing else depends on it. 
 | `menu` | Menu or product list with prices | built: `place_menu_items`, owner CRUD (max 100 items), public list and a section on the place page; price in piastres, shown in EGP; hidden (not deleted) when the switch or gold is off |
 | `offers` | Offers and discounts on the place page | built: `place_offers`, owner CRUD (max 20 offers), optional start/end dates, public list and place-page section show current active offers only; hidden (not deleted) when the switch or gold is off |
 | `special_hours` | Exceptional hours and holidays beyond the normal limit | built: free places keep `special_hours_free_max` (5) date exceptions on their hours; gold raises the cap to 60; saved exceptions stay, only new saves beyond the free cap are refused |
-| `branches` | Several places under one account | not yet |
+| `branches` | Several places under one account | built: a gold place page shows a "الفروع" section linking the other published places of the same business account (up to 20); hidden when the switch or gold is off |
 | `team` | Team members with roles | not yet |
 | `stats` | Views, call taps, direction taps, search words | not yet |
 | `review_priority` | Reviews and reports go first, official reply to reviews | not yet |

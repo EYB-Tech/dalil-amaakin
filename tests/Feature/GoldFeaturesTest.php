@@ -267,6 +267,25 @@ class GoldFeaturesTest extends TestCase
         $this->assertSame(6, DB::table('place_hour_exceptions')->where('place_id', $gold)->count());
     }
 
+    public function test_branches_list_the_other_places_of_the_same_account_and_follow_the_switch(): void
+    {
+        [$gold] = $this->place('gold');
+        $acct = Place::find($gold)->claimed_business_account_id;
+        $this->insertPlace(['name' => 'تجريبي فرع التجمع', 'claimed_business_account_id' => $acct]);
+        $this->insertPlace(['name' => 'تجريبي فرع معلق', 'claimed_business_account_id' => $acct, 'status' => 'pending']);
+        [$other] = $this->place('gold');
+        [$blue] = $this->place('verified');
+        $this->insertPlace(['name' => 'تجريبي فرع أزرق', 'claimed_business_account_id' => Place::find($blue)->claimed_business_account_id]);
+
+        $this->get("/places/$gold")->assertOk()->assertSee('الفروع')->assertSee('تجريبي فرع التجمع')
+            ->assertDontSee('تجريبي فرع معلق')->assertDontSee(Place::find($other)->name)->assertDontSee('تجريبي فرع أزرق');
+        // A place without the gold badge shows no branch group.
+        $this->get("/places/$blue")->assertOk()->assertDontSee('تجريبي فرع أزرق');
+
+        $this->set(['branches' => false])->assertOk();
+        $this->get("/places/$gold")->assertOk()->assertDontSee('تجريبي فرع التجمع');
+    }
+
     public function test_an_owner_cannot_touch_an_offer_of_another_place(): void
     {
         [$a, $ownerA] = $this->place('gold');
