@@ -32,6 +32,7 @@ final class KycReviewService
         private readonly BadgeService $badge,
         private readonly GoldCriteria $gold,
         private readonly AuditLogger $audit,
+        private readonly SiteOwnershipChecker $sites,
     ) {}
 
     /** Review queue row. Oldest first is the caller's job. No hashes, no names, no files. */
@@ -113,11 +114,45 @@ final class KycReviewService
             'required_checklist' => ['face_matches', 'id_valid', 'no_tampering']
                 + (in_array($s->tier_requested, [KycTier::Verified, KycTier::Gold], true) ? [3 => 'names_match', 4 => 'place_matches'] : []),
             'gold' => $s->tier_requested === KycTier::Gold ? [
-                'criteria' => $this->gold->automatic($s->place),
+                'criteria' => $this->gold->automatic($s->place, $s),
                 'reviewer_items' => GoldCriteria::reviewerItems(),
+                'site' => [
+                    'website' => $s->place->website,
+                    'token' => $s->site_token,
+                    'dns_value' => $s->site_token ? SiteOwnershipChecker::dnsValue($s->site_token) : null,
+                    'checked_at' => $s->site_checked_at, 'ok' => $s->site_check_ok,
+                    'method' => $s->site_check_method, 'error' => $s->site_check_error,
+                ],
             ] : null,
             'files' => $files,
         ];
+    }
+
+    /**
+     * Gold criterion 6, run on demand by the reviewer: does the listed website carry this request's code, in a DNS TXT
+     * record or on the page itself? The result is stored on the submission and audited. Nothing else changes: a pass
+     * does not approve anything, the reviewer still decides.
+     *
+     * @return array{ok: bool, method: ?string, error: ?string, token: string, checked_at: string}
+     */
+    public function checkSite(KycSubmission $s, User $reviewer): array
+    {
+        abort_unless($s->tier_requested === KycTier::Gold, 422, 'Site ownership applies to gold requests only.');
+        abort_if(blank($s->place->website), 422, 'The place lists no website or social page, so there is nothing to prove.');
+        abort_unless(in_array($s->status, [KycStatus::UnderReview, KycStatus::NeedsMore], true), 409, 'This request is closed, so it cannot be checked.');
+
+        $token = $s->site_token ?: KycSubmissionService::newSiteToken();
+        $result = $this->sites->check($s->place->website, $token);
+
+        $s->update([
+            'site_token' => $token, 'site_checked_at' => now(), 'site_check_ok' => $result['ok'],
+            'site_check_method' => $result['method'], 'site_check_error' => $result['error'],
+        ]);
+        $this->audit->record('kyc.site_check', $reviewer, $s->place, null, [
+            'submission_id' => $s->id, 'ok' => $result['ok'], 'method' => $result['method'],
+        ]);
+
+        return $result + ['token' => $token, 'checked_at' => now()->format('c')];
     }
 
     /** Logs the opening first. If the log row cannot be written, no bytes leave. */
@@ -259,7 +294,7 @@ final class KycReviewService
             $fail('Enter the ID number you read from the photo. It must match what the owner submitted.');
         }
         if ($s->tier_requested === KycTier::Gold) {
-            $missed = $this->gold->unmet($s->place, $checklist);
+            $missed = $this->gold->unmet($s->place, $checklist, $s);
             if ($missed !== []) {
                 $fail('Gold criteria not met: '.implode(', ', $missed).'.');
             }

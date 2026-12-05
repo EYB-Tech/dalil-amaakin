@@ -9,10 +9,12 @@
 <div id="app" class="hidden"><p class="meta">الأقدم الأول. اعتماد طلب الملكية يحتاج مكالمة تأكيد على الرقم المنشور للمكان وتتسجّل هنا.</p><div id="items"></div></div>
 @endsection
 @push('scripts')
+<script src="/js/admin-errors.js"></script>
 <script src="/js/api.js"></script>
 <script>
 const $=(i)=>document.getElementById(i),e=api.esc;
 const FIELD={name:'الاسم',phone:'الرقم',location:'الموقع'};
+const SITE_ERR={not_found:'لم يُعثر على الكود في سجلات النطاق ولا في الصفحة.',bad_url:'الموقع المسجل ليس عنوانًا صحيحًا.',fetch_failed:'تعذر الوصول إلى الموقع للفحص. حاول مرة أخرى.',no_token:'لا يوجد كود تحقق لهذا الطلب.'};
 async function load(){try{const d=await api.call('GET','/admin/queue');$('auth').classList.add('hidden');$('app').classList.remove('hidden');
  const item=(i)=>{
   if(i.type==='claim')return `<div class="panel" data-type="claim" data-id="${i.id}"><strong>طلب ملكية</strong> · ${e(i.place_name)}${i.place_verified?verifiedBadge(i.place_badge):''}
@@ -52,8 +54,14 @@ $('items').onclick=async(ev)=>{const op=ev.target.closest('[data-open]');
   const need=d.required_checklist.concat(g?Object.keys(g.reviewer_items).filter(k=>g.reviewer_items[k]):[]);
   p.querySelector('.checks').innerHTML=need.map(k=>`<label style="display:block;margin:4px 0"><input type="checkbox" class="ck" data-k="${k}" style="width:auto"> ${T[k]||k}</label>`).join('');
   const crit=g?Object.entries(g.criteria).map(([k,v])=>`<div class="meta">${v.ok?'✔':'✘'} ${T[k]||k}</div>`).join(''):'';
+  const site=g&&g.site?g.site:null;
+  const siteHtml=!site||!site.website?'':`<div class="meta">الموقع المسجل: <span class="ltr">${e(site.website)}</span></div>
+   <div class="meta">كود التحقق: <span class="ltr">${e(site.dns_value||site.token||'-')}</span> — يوضع في سجل TXT للنطاق أو في بايو الصفحة.</div>
+   <div class="meta">آخر فحص: ${site.checked_at?new Date(site.checked_at).toLocaleString('en-GB'):'لم يُفحص بعد'}${site.ok===true?' — ✔ مثبتة':(site.ok===false?' — ✘ لم تثبت':'')}</div>
+   ${site.ok===false?`<div class="meta">${e(SITE_ERR[site.error]||'لم تكتمل عملية الفحص.')}</div>`:''}
+   <div class="actions"><button class="btn ghost small" data-site="${p.dataset.id}">تحقق من الموقع</button></div>`;
   const box=p.querySelector('.files');
-  box.innerHTML=(g?`<div class="meta">شروط الذهبي الآلية:</div>${crit}`:'')+'<div class="imgs"></div>';
+  box.innerHTML=(g?`<div class="meta">شروط الذهبي الآلية:</div>${crit}${siteHtml}`:'')+'<div class="imgs"></div>';
   // The signed links need the reviewer token, which an img tag cannot send: fetch each one, then show it as a blob.
   const imgs=box.querySelector('.imgs');
   for(const f of d.files){if(f.deleted)continue;
@@ -61,15 +69,19 @@ $('items').onclick=async(ev)=>{const op=ev.target.closest('[data-open]');
    if(!r.ok){imgs.insertAdjacentHTML('beforeend','<div class="meta">تعذر فتح صورة.</div>');continue;}
    const b=await r.blob();imgs.insertAdjacentHTML('beforeend',`<img src="${URL.createObjectURL(b)}" alt="" style="max-width:160px;border-radius:8px;margin:4px">`);}
   return;}
+ const sb=ev.target.closest('[data-site]');
+ if(sb){sb.disabled=true;try{const r=await api.call('POST','/admin/kyc/'+sb.dataset.site+'/site-check');
+  const p=sb.closest('[data-id]');p.querySelector('[data-open]').click();
+  if(r&&r.ok===false)alert('لم يُعثر على الكود في سجلات النطاق ولا في الصفحة.');}catch(x){sb.disabled=false;alert(adminErr(x));}return;}
  const b=ev.target.closest('[data-d]');if(!b)return;const p=b.closest('[data-id]');
  if(p.dataset.type==='kyc'){const ck={};p.querySelectorAll('.ck').forEach(c=>ck[c.dataset.k]=c.checked);
   const prem=p.querySelector('.prem');
   const body={decision:b.dataset.d,callback_result:p.querySelector('.cb').value,observed_id_number:p.querySelector('.idno').value||undefined,checklist:ck,reason_code:p.querySelector('.why').value||undefined,premises_valid_until:prem&&prem.value?prem.value:undefined};
-  try{await api.call('POST','/admin/kyc/'+p.dataset.id+'/decision',body);load();}catch(x){alert(x.data?.message||x.message);}return;}
+  try{await api.call('POST','/admin/kyc/'+p.dataset.id+'/decision',body);load();}catch(x){alert(adminErr(x));}return;}
  const body={decision:b.dataset.d,reason:p.querySelector('.why').value||undefined};
  if(p.dataset.type==='claim')body.callback_result=p.querySelector('.cb').value;
  const path={claim:'claims',edit:'edits',review:'reviews',photo:'photos',report:'reports'}[p.dataset.type];
- try{await api.call('POST',`/admin/${path}/${p.dataset.id}/decision`,body);load();}catch(x){alert(x.data?.message||x.message);}};
+ try{await api.call('POST',`/admin/${path}/${p.dataset.id}/decision`,body);load();}catch(x){alert(adminErr(x));}};
 if(api.token())load();
 </script>
 @endpush

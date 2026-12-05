@@ -64,6 +64,13 @@ class KycReviewController extends Controller
         return response()->json(['id' => $s->id, 'status' => $s->status->value, 'valid_until' => $s->valid_until]);
     }
 
+    /** Gold criterion 6: check the listed website for this request's code (DNS TXT record or on the page). */
+    public function siteCheck(Request $request, KycSubmission $submission, KycReviewService $svc): JsonResponse
+    {
+        return response()->json($svc->checkSite($submission->load('place'), $request->user()))
+            ->header('Cache-Control', 'no-store');
+    }
+
     public function revoke(Request $request, KycSubmission $submission, KycReviewService $svc): JsonResponse
     {
         $v = $request->validate(['reason_code' => ['required', Rule::in(KycReasonCode::values())]]);

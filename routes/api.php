@@ -83,6 +83,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('files/{file}', [KycReviewController::class, 'file'])->name('kyc.file')->whereNumber('file')->middleware('signed');
         Route::get('{submission}', [KycReviewController::class, 'show'])->whereNumber('submission');
         Route::post('{submission}/decision', [KycReviewController::class, 'decision'])->whereNumber('submission');
+        Route::post('{submission}/site-check', [KycReviewController::class, 'siteCheck'])->whereNumber('submission')->middleware('throttle:kyc');
         Route::post('{submission}/revoke', [KycReviewController::class, 'revoke'])->whereNumber('submission');
     });
 

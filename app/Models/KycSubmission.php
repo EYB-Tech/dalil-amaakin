@@ -29,6 +29,8 @@ class KycSubmission extends Model
             'sla_due_at' => 'datetime',
             'files_delete_after' => 'datetime',
             'files_deleted_at' => 'datetime',
+            'site_checked_at' => 'datetime',
+            'site_check_ok' => 'boolean',
         ];
     }
 

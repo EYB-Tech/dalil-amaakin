@@ -35,6 +35,13 @@ window.adminErr = (x) => {
     ['already decided', 'تم البت في هذا الطلب من قبل.'],
     ['no longer belongs', 'المكان لم يعد تابعًا لهذا الحساب.'],
     ['Nothing to change', 'لا يوجد ما يتغير.'],
+    ['Site ownership applies to gold', 'التحقق من ملكية الموقع للطلبات الذهبية فقط.'],
+    ['lists no website or social page', 'المكان ليس له موقع أو صفحة مسجلة، فلا يوجد ما يُثبت.'],
+    ['cannot be checked', 'هذا الطلب مغلق، فلا يمكن فحصه.'],
+    ['not an http or https address', 'الموقع المسجل ليس عنوانًا صحيحًا يبدأ بـhttp أو https.'],
+    ['no verification token', 'لا يوجد كود تحقق لهذا الطلب.'],
+    ['was not found in the domain DNS records or on the page', 'لم يُعثر على الكود في سجلات النطاق ولا في الصفحة.'],
+    ['request is closed', 'هذا الطلب مغلق، فلا يمكن تعديله.'],
   ];
   for (const [needle, ar] of map) if (raw.includes(needle)) return ar;
   if (x.status === 429) return 'محاولات كثيرة. انتظر دقيقة.';

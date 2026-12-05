@@ -25,7 +25,7 @@ missing; items 3 and 4 are reviewer checklist answers under the same keys.
 | 3 | Commercial register extract issued in the last 90 days, business name matches the place name or a registered trade name | reviewer checklist |
 | 4 | Proof of premises at the place address: lease or ownership deed, or a utility bill under 3 months old, in the entity's name | reviewer checklist, address compared by the reviewer |
 | 5 | Second callback to the published phone, answered by the owner | reviewer records `reached_confirmed` again |
-| 6 | If the place lists a website or social page: ownership proven (DNS TXT record or a code placed in the page bio) | **not built**: `GoldCriteria::siteOwnershipProven()` is a stub that returns false, so while this criterion is on a place that lists a website can never pass. With the criterion off it neither blocks nor counts |
+| 6 | If the place lists a website or social page: ownership proven (DNS TXT record or a code placed in the page bio) | built: the request carries a code (`kyc_submissions.site_token`), the owner publishes it as `dalil-verify=<code>` in a DNS TXT record or anywhere on the page, and the reviewer runs `POST /api/admin/kyc/{id}/site-check` (`SiteOwnershipChecker`, audited as `kyc.site_check`). A place with no website has nothing to prove |
 
 ## Account features it unlocks
 

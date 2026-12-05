@@ -16,6 +16,7 @@ use App\Services\IdentifierHasher;
 use App\Services\SlaSettings;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -31,6 +32,12 @@ final class KycSubmissionService
         private readonly IdentifierHasher $hasher,
         private readonly AuditLogger $audit,
     ) {}
+
+    /** The code the owner publishes on their website for gold criterion 6. Random, not a secret, unique per request. */
+    public static function newSiteToken(): string
+    {
+        return 'dalil'.Str::lower(Str::random(20));
+    }
 
     /** @return list<KycFileKind> */
     public static function requiredKinds(KycTier $tier): array
@@ -74,6 +81,8 @@ final class KycSubmissionService
                     'status' => KycStatus::NotSubmitted, 'consent_version' => $approved, 'consent_at' => now(), 'consent_ip' => $ip,
                     'files_delete_after' => now()->addDays(config('dalil.kyc.draft_ttl_days')),
                     'hash_key_version' => config('dalil.kyc.hmac_key_version'),
+                    // Gold criterion 6 needs a code the owner can publish on their site. Not a secret.
+                    'site_token' => $tier === KycTier::Gold && filled($place->website) ? self::newSiteToken() : null,
                 ]);
                 $this->audit->record('kyc.started', $user, $place, null, ['submission_id' => $s->id, 'tier' => $tier->value, 'consent_version' => $approved]);
 
@@ -219,6 +228,15 @@ final class KycSubmissionService
             'valid_until' => $s->valid_until?->toIso8601String(),
             'renewal_due' => $left !== null && $left <= config('dalil.kyc.expiry_notice_days'),
             'images_deleted' => $s->files_deleted_at !== null,
+            // Gold criterion 6: the code to publish on the listed website, and where the last check landed.
+            'site' => $s->tier_requested === KycTier::Gold ? [
+                'website' => $s->place?->website,
+                'token' => $s->site_token,
+                'dns_value' => $s->site_token ? SiteOwnershipChecker::dnsValue($s->site_token) : null,
+                'checked_at' => $s->site_checked_at?->toIso8601String(),
+                'ok' => $s->site_check_ok,
+                'error' => $s->site_check_error,
+            ] : null,
         ];
     }
 

@@ -40,7 +40,7 @@ final class GoldCriteria
      *
      * @return array<string, array{ok: bool, why: string}>
      */
-    public function automatic(Place $place): array
+    public function automatic(Place $place, ?KycSubmission $submission = null): array
     {
         $out = [];
 
@@ -71,7 +71,7 @@ final class GoldCriteria
         if (self::enabled('site_ownership')) {
             $hasSite = filled($place->website);
             $out['site_ownership'] = [
-                'ok' => ! $hasSite || $this->siteOwnershipProven($place),
+                'ok' => ! $hasSite || $this->siteOwnershipProven($place, $submission),
                 'why' => $hasSite ? 'website ownership must be proven' : 'no website listed, nothing to prove',
             ];
         }
@@ -79,10 +79,13 @@ final class GoldCriteria
         return $out;
     }
 
-    /** Placeholder until the DNS TXT / bio code check is built: a site that is listed is not proven yet. */
-    private function siteOwnershipProven(Place $place): bool
+    /**
+     * A place that lists no website has nothing to prove. One that does is proven only by a passed check on this
+     * submission: the DNS TXT record or the code on the page, run by the reviewer (SiteOwnershipChecker).
+     */
+    private function siteOwnershipProven(Place $place, ?KycSubmission $submission): bool
     {
-        return false;
+        return $submission !== null && $submission->site_check_ok === true;
     }
 
     /**
@@ -91,10 +94,10 @@ final class GoldCriteria
      * @param  array<string, bool|null>  $checklist
      * @return list<string> the criterion keys that are not satisfied
      */
-    public function unmet(Place $place, array $checklist): array
+    public function unmet(Place $place, array $checklist, ?KycSubmission $submission = null): array
     {
         $missed = [];
-        foreach ($this->automatic($place) as $key => $r) {
+        foreach ($this->automatic($place, $submission) as $key => $r) {
             if (! $r['ok']) {
                 $missed[] = $key;
             }
