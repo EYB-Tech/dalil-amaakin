@@ -15,7 +15,7 @@ Turning one off hides it and rejects its endpoints; nothing else depends on it. 
 | `special_hours` | Exceptional hours and holidays beyond the normal limit | built: free places keep `special_hours_free_max` (5) date exceptions on their hours; gold raises the cap to 60; saved exceptions stay, only new saves beyond the free cap are refused |
 | `branches` | Several places under one account | built: a gold place page shows a "الفروع" section linking the other published places of the same business account (up to 20); hidden when the switch or gold is off |
 | `team` | Team members with roles | built: `business_account_members` (manager, editor; max 10), owner-only management API (`/api/me/team`), members work on the account's gold places through the owner APIs, editors cannot delete; membership rows stay, access only suspends, when the switch or gold is off |
-| `stats` | Views, call taps, direction taps, search words | not yet |
+| `stats` | Views, call taps, direction taps, search words | built: the four 30-day counters stay open to every owner (they shipped before gold); gold adds the search words: `place_search_terms` (one anonymous row per place, cleaned term and day, with a hit count; phone-like, email-like and link-like terms are never stored, nothing identifies the visitor), recorded by the public search for the first 10 results, and the owner screen `/owner/stats/{place}` (`GET /api/me/places/{place}/stats`, top 10 words of the last 30 days) refuses when the switch or gold is off; rows stay, only hidden |
 | `review_priority` | Reviews and reports go first, official reply to reviews | not yet |
 
 Decision: free places keep the plain WhatsApp link they already had. Gold adds the primary-style button and the booking link.

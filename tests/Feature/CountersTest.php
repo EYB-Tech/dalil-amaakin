@@ -69,4 +69,22 @@ class CountersTest extends TestCase
         // A plain user has no dashboard.
         $this->actingAs(User::factory()->create(), 'sanctum')->getJson('/api/me/places')->assertForbidden();
     }
+
+    public function test_search_words_are_counted_anonymously_and_numbers_are_dropped(): void
+    {
+        $this->insertPlace(['name' => 'تجريبي قهوة']);
+
+        $this->getJson('/api/places?q='.urlencode('قهوة'))->assertOk();
+        $this->getJson('/api/places?q='.urlencode('  قهوة  '))->assertOk();
+        $this->assertSame(2, (int) DB::table('place_search_terms')->where('term', 'قهوة')->value('hits'));
+        // The row counts a word for a place and a day. Nothing about the visitor is stored.
+        $row = (array) DB::table('place_search_terms')->first();
+        $this->assertEquals(['id', 'place_id', 'term', 'day', 'hits', 'created_at', 'updated_at'], array_keys($row));
+
+        // Phone numbers, ID numbers, emails and links are never stored.
+        foreach (['01001234567', '+201001234567', 'a@b.com', 'https://example.com', '12345', ''] as $bad) {
+            $this->getJson('/api/places?q='.urlencode($bad))->assertOk();
+        }
+        $this->assertSame(1, DB::table('place_search_terms')->distinct()->count('term'));
+    }
 }

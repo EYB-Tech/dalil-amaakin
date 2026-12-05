@@ -20,6 +20,7 @@ Route::view('/owner/pin/{place}', 'pages.pin')->whereNumber('place');
 Route::view('/owner/verify/{place}', 'pages.verify')->whereNumber('place');
 Route::view('/owner/hours/{place}', 'pages.hours')->whereNumber('place');
 Route::view('/owner/reviews/{place}', 'pages.owner-reviews')->whereNumber('place');
+Route::view('/owner/stats/{place}', 'pages.owner-stats')->whereNumber('place');
 Route::view('/admin/queue', 'pages.queue');
 Route::view('/admin/settings', 'pages.settings');
 Route::view('/admin/billing', 'pages.billing');

@@ -46,6 +46,7 @@ Route::prefix('auth')->group(function () {
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('me/places', [OwnerPlaceController::class, 'mine']);
     Route::get('me/places/{place}/comparison', [OwnerPlaceController::class, 'comparison'])->whereNumber('place');
+    Route::get('me/places/{place}/stats', [OwnerPlaceController::class, 'stats'])->whereNumber('place');
     Route::post('places', [PlaceController::class, 'store']);
     Route::post('places/{place}/claims', [OwnerPlaceController::class, 'claim'])->whereNumber('place');
     Route::patch('places/{place}', [OwnerPlaceController::class, 'update'])->whereNumber('place');

@@ -9,6 +9,7 @@ use App\Models\Claim;
 use App\Models\FeaturedGrant;
 use App\Models\Place;
 use App\Models\PlaceEvent;
+use App\Models\PlaceSearchTerm;
 use App\Services\AuditLogger;
 use App\Services\FeaturedService;
 use App\Services\FeaturedSettings;
@@ -150,6 +151,24 @@ class OwnerPlaceController extends Controller
         abort_unless($acct && (int) $place->claimed_business_account_id === (int) $acct->id, 403, 'Only the owner of this place can see its comparison.');
 
         return response()->json($comparison->for($place));
+    }
+
+    /**
+     * Gold feature "stats": the owner's counters plus the search words that led to this place. The counters alone are
+     * open to every owner (they shipped before gold); the search words are the gold part and follow the switch.
+     */
+    public function stats(Request $request, Place $place): JsonResponse
+    {
+        $acct = $request->user()->businessAccount;
+        abort_unless($acct && (int) $place->claimed_business_account_id === (int) $acct->id, 403, 'Only the owner of this place can see its statistics.');
+        if (! app(GoldFeatures::class)->placeHas($place, 'stats')) {
+            throw ValidationException::withMessages(['stats' => 'Statistics are a gold feature and are not available for this place.']);
+        }
+
+        return response()->json([
+            'counters' => PlaceEvent::statsFor($place),
+            'search_terms' => PlaceSearchTerm::reportFor($place),
+        ]);
     }
 
     /** The owner sees whether the place is featured and when it ends, with a renewal notice flag. @return array<string, mixed> */

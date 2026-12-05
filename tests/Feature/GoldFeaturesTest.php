@@ -9,11 +9,13 @@ use App\Models\Photo;
 use App\Models\Place;
 use App\Models\PlaceMenuItem;
 use App\Models\PlaceOffer;
+use App\Models\PlaceSearchTerm;
 use App\Models\User;
 use App\Services\GoldFeatures;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Tests\Support\MakesPlaces;
 use Tests\TestCase;
@@ -320,6 +322,38 @@ class GoldFeaturesTest extends TestCase
         $this->assertSame(1, AuditLog::where('action', 'team.member_removed')->count());
         $this->assertSame(1, AuditLog::where('action', 'team.member_role_changed')->count());
         $this->assertSame(2, AuditLog::where('action', 'team.member_added')->count());
+    }
+
+    public function test_gold_stats_show_the_search_words_and_follow_the_switch(): void
+    {
+        [$gold, $owner] = $this->place('gold');
+        [$blue, $blueOwner] = $this->place('verified');
+
+        PlaceSearchTerm::record([Place::find($gold)], 'قهوة مختصة');
+        PlaceSearchTerm::record([Place::find($gold)], 'قهوة مختصة');
+        PlaceSearchTerm::record([Place::find($gold)], 'فطار');
+        $this->assertEquals(['id', 'place_id', 'term', 'day', 'hits', 'created_at', 'updated_at'], Schema::getColumnListing('place_search_terms'));
+
+        $d = $this->actingAs($owner, 'sanctum')->getJson("/api/me/places/$gold/stats")->assertOk()->json();
+        $this->assertSame('قهوة مختصة', $d['search_terms']['top'][0]['term']);
+        $this->assertSame(2, $d['search_terms']['top'][0]['hits']);
+        $this->assertSame(2, $d['search_terms']['distinct']);
+        $this->assertArrayHasKey('view', $d['counters']);
+
+        // A free place has no search words, and another owner never reaches this place.
+        $this->actingAs($blueOwner, 'sanctum')->getJson("/api/me/places/$blue/stats")->assertStatus(422)->assertJsonValidationErrors('stats');
+        $this->actingAs($blueOwner, 'sanctum')->getJson("/api/me/places/$gold/stats")->assertForbidden();
+
+        // The switch off refuses the screen; the rows stay.
+        $this->set(['stats' => false])->assertOk();
+        $this->actingAs($owner, 'sanctum')->getJson("/api/me/places/$gold/stats")->assertStatus(422);
+        $this->assertSame(3, (int) DB::table('place_search_terms')->sum('hits'));
+
+        // Gold over refuses it too, and the rows are still there.
+        $this->set(['stats' => true])->assertOk();
+        DB::table('places')->where('id', $gold)->update(['gold_until' => now()->subDay()]);
+        $this->actingAs($owner, 'sanctum')->getJson("/api/me/places/$gold/stats")->assertStatus(422);
+        $this->assertSame(2, DB::table('place_search_terms')->count());
     }
 
     public function test_an_owner_cannot_touch_an_offer_of_another_place(): void

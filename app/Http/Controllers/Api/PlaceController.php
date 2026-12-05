@@ -15,6 +15,7 @@ use App\Models\Governorate;
 use App\Models\Photo;
 use App\Models\Place;
 use App\Models\PlaceEvent;
+use App\Models\PlaceSearchTerm;
 use App\Models\Report;
 use App\Models\Review;
 use App\Services\AuditLogger;
@@ -78,7 +79,13 @@ class PlaceController extends Controller
             $q->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('address_text', 'like', $like));
         }
 
-        return response()->json(['data' => $q->orderBy('name')->limit(60)->get()->map(fn ($p) => self::present($p))->all()]);
+        $places = $q->orderBy('name')->limit(60)->get();
+        // Gold feature "stats": credit the search word to the places it returned. Anonymous, cleaned, and dropped
+        // when it looks like a phone number, an email address or a link. Recording is not gated: the words are kept
+        // (hidden) and only shown while the place is gold with the stats switch on.
+        PlaceSearchTerm::record($places, $v['q'] ?? null);
+
+        return response()->json(['data' => $places->map(fn ($p) => self::present($p))->all()]);
     }
 
     public function show(Place $place): JsonResponse
