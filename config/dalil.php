@@ -63,8 +63,8 @@ return [
         // Private disk for captured images. Files are encrypted with the application key before they are written.
         'disk' => env('KYC_DISK', 'kyc'),
 
-        // Review SLA in working hours (open decision in the PRD, 48 is the proposal). Egypt's weekend is Friday and Saturday.
-        'sla_hours' => (int) env('KYC_SLA_HOURS', 48),
+        // The review time itself is the `review_hours` service level (SlaSettings, edited in /admin/settings).
+        // Egypt's weekend is Friday and Saturday.
         'sla_due_soon_hours' => 12,
         'weekend_days' => [5, 6], // Carbon dayOfWeek: 5 = Friday, 6 = Saturday
 
@@ -82,6 +82,12 @@ return [
 
     // Featured placement (approved by the owner on 5 Dec 2026). A labelled ad slot, never a change to organic order.
     // These are only the DEFAULTS. Admins change them from the admin panel (settings table), no deploy needed.
+    // Service levels (owner decision, 5 Dec 2026). These are only the defaults: an admin edits the live values in the
+    // settings table (/admin/settings). Hours are working hours (Friday and Saturday do not count).
+    'sla' => [
+        'defaults' => ['uptime_percent' => 99, 'support_reply_hours' => 24, 'review_hours' => 48],
+    ],
+
     'featured' => [
         'defaults' => [
             'enabled' => true,

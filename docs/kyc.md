@@ -44,7 +44,7 @@ Not covered: backups. Make sure backups of the `kyc` storage directory expire on
 
 ## SLA
 
-`KYC_SLA_HOURS` (default 48) counts working hours; Friday and Saturday are skipped (Africa/Cairo). The queue shows `sla_due_at`, minutes left, and `ok`, `due_soon` (12 h) or `breached`.
+The review time is the `review_hours` service level (default 48, edited in `/admin/settings`, see `docs/service-levels.md`) and counts working hours; Friday and Saturday are skipped (Africa/Cairo). The queue shows `sla_due_at`, minutes left, and `ok`, `due_soon` (12 h) or `breached`.
 
 ## Decisions taken here (change by config or say so)
 

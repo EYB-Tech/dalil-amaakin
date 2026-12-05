@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\Admin\FeaturedController;
 use App\Http\Controllers\Api\Admin\InvoiceController;
 use App\Http\Controllers\Api\Admin\KycReviewController;
 use App\Http\Controllers\Api\Admin\ReviewQueueController;
+use App\Http\Controllers\Api\Admin\SlaSettingsController;
 use App\Http\Controllers\Api\Admin\SubscriptionRequestController as AdminSubscriptionRequestController;
 use App\Http\Controllers\Api\Admin\UserRoleController;
 use App\Http\Controllers\Api\AuthController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\SubscriptionRequestController;
 use Illuminate\Support\Facades\Route;
 
+Route::get('sla', [SlaSettingsController::class, 'publicShow']);
 Route::get('categories', [PlaceController::class, 'categories']);
 Route::get('areas', [PlaceController::class, 'areas']);
 Route::get('places/nearby', [PlaceController::class, 'nearby'])->middleware('throttle:nearby');
@@ -95,6 +97,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('coupons/{coupon}/enable', [CouponController::class, 'enable'])->whereNumber('coupon');
         Route::post('coupons/{coupon}/disable', [CouponController::class, 'disable'])->whereNumber('coupon');
         Route::get('coupons/{coupon}/redemptions', [CouponController::class, 'redemptions'])->whereNumber('coupon');
+        Route::get('settings/sla', [SlaSettingsController::class, 'show']);
+        Route::put('settings/sla', [SlaSettingsController::class, 'update']);
         Route::get('subscription-requests', [AdminSubscriptionRequestController::class, 'index']);
         Route::post('subscription-requests/{subscriptionRequest}/approve', [AdminSubscriptionRequestController::class, 'approve'])->whereNumber('subscriptionRequest');
         Route::post('subscription-requests/{subscriptionRequest}/reject', [AdminSubscriptionRequestController::class, 'reject'])->whereNumber('subscriptionRequest');

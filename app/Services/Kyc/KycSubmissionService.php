@@ -13,6 +13,7 @@ use App\Models\Place;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\IdentifierHasher;
+use App\Services\SlaSettings;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -187,7 +188,7 @@ final class KycSubmissionService
                     'owner_id_hash' => $idHash, 'register_no_hash' => $regHash, 'tax_no_hash' => $taxHash,
                     'hash_key_version' => config('dalil.kyc.hmac_key_version'),
                     'owner_name_on_id' => $in['owner_name_on_id'], 'business_name_on_register' => $in['business_name_on_register'] ?? null,
-                    'submitted_at' => $now, 'sla_due_at' => SlaCalculator::fromConfig()->dueAt($now, config('dalil.kyc.sla_hours')),
+                    'submitted_at' => $now, 'sla_due_at' => SlaCalculator::fromConfig()->dueAt($now, app(SlaSettings::class)->get('review_hours')),
                     'files_delete_after' => null,
                 ]);
                 $this->audit->record($resubmission ? 'kyc.resubmitted' : 'kyc.submitted', $user, $s, null, ['submission_id' => $s->id, 'tier' => $s->tier_requested->value]);
